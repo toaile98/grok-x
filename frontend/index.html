@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>grok-x Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="nav">
+      <div class="brand">
+        <span class="brand-mark">gx</span>
+        <div>
+          <strong>grok-x</strong>
+          <p>Phase 5 dashboard</p>
+        </div>
+      </div>
+      <nav>
+        <button type="button" class="nav-btn active" data-section="overview">Overview</button>
+        <button type="button" class="nav-btn" data-section="agents">Agents / runs</button>
+        <button type="button" class="nav-btn" data-section="drafts">Content drafts</button>
+        <button type="button" class="nav-btn" data-section="queue">Publishing queue</button>
+        <button type="button" class="nav-btn" data-section="settings">Settings / flags</button>
+      </nav>
+      <div class="nav-foot" id="safety-chip">Loading safety…</div>
+    </aside>
+
+    <main>
+      <header class="top">
+        <h1 id="section-title">Overview</h1>
+        <p class="lede" id="section-lede">Operational state from local APIs. No fabricated live X metrics.</p>
+        <button type="button" id="refresh-btn" class="ghost">Refresh</button>
+      </header>
+
+      <section id="section-overview" class="panel active">
+        <div class="grid stats" id="overview-stats"></div>
+        <div class="split">
+          <article>
+            <h2>Drafts by status</h2>
+            <ul id="drafts-by-status" class="plain"></ul>
+          </article>
+          <article>
+            <h2>Queue by status</h2>
+            <ul id="queue-by-status" class="plain"></ul>
+          </article>
+        </div>
+        <article>
+          <h2>Analytics (actual vs estimated)</h2>
+          <p class="warn">Actual metrics exclude stub/demo sources. Estimated monetization is unavailable — never shown as live revenue.</p>
+          <div id="analytics-box" class="codeblock">Loading…</div>
+        </article>
+      </section>
+
+      <section id="section-agents" class="panel">
+        <article>
+          <h2>Registered agents</h2>
+          <div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Enabled</th><th>Prompt</th></tr></thead><tbody id="agents-table"></tbody></table></div>
+        </article>
+        <article>
+          <h2>Recent runs</h2>
+          <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Status</th><th>Started</th><th>Error</th></tr></thead><tbody id="runs-table"></tbody></table></div>
+        </article>
+      </section>
+
+      <section id="section-drafts" class="panel">
+        <article>
+          <h2>Content drafts</h2>
+          <div class="table-wrap"><table><thead><tr><th>Key</th><th>Ver</th><th>Status</th><th>Dup</th><th>Preview</th></tr></thead><tbody id="drafts-table"></tbody></table></div>
+        </article>
+      </section>
+
+      <section id="section-queue" class="panel">
+        <article>
+          <h2>Publishing queue</h2>
+          <div class="table-wrap"><table><thead><tr><th>Status</th><th>Scheduled</th><th>Attempts</th><th>Idempotency</th><th>Last error</th></tr></thead><tbody id="queue-table"></tbody></table></div>
+        </article>
+        <article>
+          <h2>Published posts (actual)</h2>
+          <div class="table-wrap"><table><thead><tr><th>X post id</th><th>Published at</th><th>Draft</th></tr></thead><tbody id="posts-table"></tbody></table></div>
+        </article>
+      </section>
+
+      <section id="section-settings" class="panel">
+        <article>
+          <h2>Feature flags</h2>
+          <div id="flags-box" class="codeblock">Loading…</div>
+        </article>
+        <article>
+          <h2>Credentials &amp; limits</h2>
+          <div id="settings-box" class="codeblock">Loading…</div>
+          <p class="warn">Kill Switch: use API <code>POST /api/publishing/kill-switch</code>. Queue rows are paused, never deleted.</p>
+        </article>
+      </section>
+
+      <p id="error-banner" class="error hidden"></p>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -2,13 +2,14 @@
 
 Hệ thống AI autonomous cho tài khoản X (Twitter), xây dựng greenfield trong repo này theo blueprint **Grok Autonomous X Account AI Technology Blueprint v1.0**.
 
-> **Phase 4 (scheduler + kill switch):** Redis/Celery worker + beat, `publishing_queue` idempotency keys, schedule tick, Kill Switch / `AUTO_PUBLISH_ENABLED` enforced on job paths. **No live X posts** when flags are off or credentials are missing. **`AUTO_PUBLISH_ENABLED=false` mặc định**.
+> **Phase 5 (dashboard + analytics):** FastAPI-served minimal dashboard + APIs for Overview / Agents / Drafts / Queue / Settings. Analytics tách **actual** vs **estimated** — không claim monetization giả. **`AUTO_PUBLISH_ENABLED=false` mặc định**.
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
 | API | Python 3.12 + FastAPI |
+| Dashboard | Static UI served by FastAPI (`frontend/`) |
 | Orchestration | LangGraph (skeleton) |
 | DB | PostgreSQL |
 | Queue/cache | Redis |
@@ -26,10 +27,11 @@ backend/
   orchestrator/    # LangGraph skeleton + research→draft helper
   integrations/    # grok_client + x_client (credentials from env only)
   models/          # SQLAlchemy entities
-  services/        # research, content, quality, publishing, queue, scheduler, safety
+  services/        # research, content, quality, publishing, queue, scheduler, safety, dashboard, analytics
   schemas/         # Pydantic request/response models
-  api/             # health, research, content, pipeline, quality, publishing
+  api/             # health, research, content, pipeline, quality, publishing, dashboard, agents, analytics
   workers/         # Celery app, tasks (queue process + scheduler tick)
+frontend/          # Minimal dashboard (Overview, Agents, Drafts, Queue, Settings)
 database/
   migrations/      # Alembic
 deployment/
@@ -73,7 +75,7 @@ docker compose -f deployment/docker-compose.yml up --build
 
 Services:
 
-- `api` — FastAPI trên http://localhost:8000
+- `api` — FastAPI + dashboard trên http://localhost:8000 (UI `/`, API `/api/...`)
 - `worker` — Celery worker (process queue items)
 - `beat` — Celery beat (scheduler tick mỗi phút UTC)
 - `postgres` — PostgreSQL 16
@@ -86,10 +88,19 @@ docker compose -f deployment/docker-compose.yml exec api \
   alembic -c /app/alembic.ini upgrade head
 ```
 
-### API Phase 4 (local)
+### API Phase 5 (local)
 
 | Method | Path | Mục đích |
 |---|---|---|
+| `GET` | `/` | Minimal dashboard UI |
+| `GET` | `/api/dashboard/overview` | Counts + safety snapshot |
+| `GET` | `/api/dashboard/settings` | Flags, limits, credential status |
+| `GET` | `/api/agents` | Agent registry (seeds defaults) |
+| `GET` | `/api/agents/runs` | Recent agent runs |
+| `GET` | `/api/analytics/summary` | Actual vs estimated metrics |
+| `GET` | `/api/analytics/posts` | Published posts (actual) |
+| `GET` | `/api/analytics/metrics` | Post metrics + authorized flag |
+| `GET` | `/api/analytics/revenue` | Revenue rows (`actual_only` filter) |
 | `POST` | `/api/research/run` | Chạy Research Agent + lưu `research_items` |
 | `GET` | `/api/research/items` | Liệt kê research |
 | `POST` | `/api/pipeline/research-to-draft` | Pipeline research→draft + `agent_runs` |
@@ -106,6 +117,12 @@ docker compose -f deployment/docker-compose.yml exec api \
 | `GET` | `/api/publishing/safety` | Flag / kill-switch / credentials snapshot |
 | `POST` | `/api/publishing/kill-switch` | Persist Kill Switch (retain queue) |
 | `GET` | `/api/publishing/audit-logs` | Audit quality/publish/queue/scheduler |
+
+### Analytics rules
+
+- **Actual:** `published_posts`, `post_metrics` with authorized sources (`x_api`, …), `revenue_records` where `is_actual=true`.
+- **Estimated:** intentionally `available=false` in Phase 5 — no invented engagement or monetization.
+- Stub/demo metric sources are **excluded** from actual engagement totals.
 
 ## Chạy local (không Docker)
 
@@ -124,6 +141,8 @@ celery -A backend.workers.celery_app.celery_app worker --loglevel=INFO
 celery -A backend.workers.celery_app.celery_app beat --loglevel=INFO
 ```
 
+Open http://localhost:8000 for the dashboard.
+
 ## Tests
 
 ```bash
@@ -133,15 +152,16 @@ export PYTHONPATH=.
 pytest -q
 ```
 
-Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempotency, scheduler tick skip when flags off, Kill Switch pause (no delete), credentials_missing on job path, X client fail-closed.
+Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempotency, scheduler tick skip when flags off, Kill Switch pause (no delete), credentials_missing on job path, dashboard APIs, actual-vs-estimated analytics separation.
 
 ## Roadmap ngắn
 
 1. **Phase 1:** scaffold + agent framework skeleton  
 2. **Phase 2:** research → draft pipeline  
 3. **Phase 3:** quality gates + X client (controlled)  
-4. **Phase 4 (hiện tại):** scheduler, queue, idempotency, Kill Switch  
-5. **Phase 5+:** dashboard, monetization, production gates  
+4. **Phase 4:** scheduler, queue, idempotency, Kill Switch  
+5. **Phase 5 (hiện tại):** dashboard + authorized metrics (actual vs estimated)  
+6. **Phase 6+:** monetization modules (offline/stubbed until eligibility known), production gates  
 
 Autonomous publishing chỉ bật khi người dùng **Explicit enable** sau khi E2E gates đạt.
 
