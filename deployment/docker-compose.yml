@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: grokx
+      POSTGRES_PASSWORD: grokx
+      POSTGRES_DB: grokx
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grokx -d grokx"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    env_file:
+      - ../.env.example
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://grokx:grokx@postgres:5432/grokx
+      REDIS_URL: redis://redis:6379/0
+      AUTO_PUBLISH_ENABLED: "false"
+      KILL_SWITCH: "false"
+      AFFILIATE_ENABLED: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    env_file:
+      - ../.env.example
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://grokx:grokx@postgres:5432/grokx
+      REDIS_URL: redis://redis:6379/0
+      AUTO_PUBLISH_ENABLED: "false"
+      KILL_SWITCH: "false"
+      AFFILIATE_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Stub worker — heartbeat only; no publish tasks in Phase 1
+    command: >
+      celery -A backend.workers.celery_app.celery_app worker
+      --loglevel=INFO
+      --concurrency=1
+
+volumes:
+  postgres_data:
