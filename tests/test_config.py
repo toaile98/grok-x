@@ -13,6 +13,10 @@ def test_safety_flags_default_false(monkeypatch) -> None:
         "XAI_API_KEY",
         "DATABASE_URL",
         "REDIS_URL",
+        "MONETIZATION_ELIGIBILITY_STATUS",
+        "X_MONETIZATION_ELIGIBILITY",
+        "AFFILIATE_NETWORK_API_KEY",
+        "DIGITAL_STOREFRONT_API_KEY",
     ):
         monkeypatch.delenv(key, raising=False)
 
@@ -23,6 +27,11 @@ def test_safety_flags_default_false(monkeypatch) -> None:
     assert settings.kill_switch is False
     assert settings.affiliate_enabled is False
     assert settings.publishing_allowed() is False
+    assert settings.monetization_eligibility_status == "unverified"
+    assert settings.monetization_eligibility_region == "VN"
+    assert settings.x_monetization_eligibility == "unverified"
+    assert settings.affiliate_network_configured() is False
+    assert settings.digital_storefront_configured() is False
 
 
 def test_kill_switch_blocks_publishing(monkeypatch) -> None:

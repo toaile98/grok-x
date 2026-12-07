@@ -11,9 +11,11 @@ from sqlalchemy.orm import Session
 
 from backend.agents.base import AgentContext, AgentResult
 from backend.agents.content_agent import ContentAgent
+from backend.config import get_settings
 from backend.models import ContentDraft, ResearchItem
 from backend.schemas.content import ContentAgentOutput, ContentDraftCreate, DuplicateCheckResult
 from backend.services.agent_runs import persist_agent_invocation
+from backend.services.disclosure import enforce_disclosure_for_content
 from backend.services.duplicates import check_duplicate, compute_body_hash
 from backend.services.research import slugify_topic
 
@@ -68,6 +70,21 @@ def create_draft(
     *,
     duplicate_threshold: float = 0.92,
 ) -> tuple[ContentDraft, DuplicateCheckResult]:
+    settings = get_settings()
+    disclosure_ok, disclosure_reason, normalized_meta = enforce_disclosure_for_content(
+        body=payload.body,
+        metadata=dict(payload.metadata),
+        affiliate_enabled=settings.affiliate_enabled,
+    )
+    if not disclosure_ok:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "affiliate disclosure enforcement failed",
+                "reason": disclosure_reason,
+            },
+        )
+
     duplicate = check_duplicate(session, payload.body, threshold=duplicate_threshold)
     if duplicate.is_duplicate and not payload.force:
         raise HTTPException(
@@ -80,7 +97,7 @@ def create_draft(
 
     content_key = payload.content_key or f"draft-{compute_body_hash(payload.body)[:12]}"
     version = next_version(session, content_key)
-    metadata = dict(payload.metadata)
+    metadata = dict(normalized_meta)
     metadata["duplicate_check"] = duplicate.model_dump(mode="json")
 
     draft = ContentDraft(

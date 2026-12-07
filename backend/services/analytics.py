@@ -81,7 +81,7 @@ def build_analytics_summary(session: Session) -> AnalyticsSummary:
         available=False,
         note=(
             "Estimated monetization/engagement is intentionally unavailable. "
-            "Phase 5 does not invent projections or fake revenue."
+            "Phase 6 does not invent projections, commissions, or fake revenue."
         ),
         placeholders={},
     )

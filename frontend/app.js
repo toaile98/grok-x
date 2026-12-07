@@ -1,4 +1,4 @@
-/* grok-x Phase 5 dashboard — fetches local APIs only */
+/* grok-x Phase 6 dashboard — fetches local APIs only */
 
 const SECTIONS = {
   overview: {
@@ -16,6 +16,10 @@ const SECTIONS = {
   queue: {
     title: "Publishing queue",
     lede: "Queued jobs and actually published posts (when any exist).",
+  },
+  monetization: {
+    title: "Monetization",
+    lede: "Affiliate + digital product stubs. VN eligibility unverified; no invented revenue.",
   },
   settings: {
     title: "Settings / flags",
@@ -93,6 +97,8 @@ function renderOverview(overview, analytics) {
     ["Queue", c.queue_items],
     ["Published", c.published_posts],
     ["Quality", c.quality_checks],
+    ["Affiliate", c.affiliate_products || 0],
+    ["Products", c.digital_products || 0],
   ];
   document.getElementById("overview-stats").innerHTML = stats
     .map(
@@ -201,6 +207,51 @@ function renderQueue(queue, posts) {
     .join("") || `<tr><td colspan="3">No published posts (actual)</td></tr>`;
 }
 
+function renderMonetization(eligibility, summary, affiliate, digital) {
+  document.getElementById("eligibility-box").textContent = JSON.stringify(
+    eligibility,
+    null,
+    2
+  );
+  document.getElementById("monetization-summary").textContent = JSON.stringify(
+    {
+      affiliate_products: summary.affiliate_products,
+      affiliate_clicks: summary.affiliate_clicks,
+      affiliate_conversions: summary.affiliate_conversions,
+      digital_products: summary.digital_products,
+      actual_revenue_net: summary.actual_revenue_net,
+      actual_revenue_records: summary.actual_revenue_records,
+      estimated_available: summary.estimated_available,
+      estimated_note: summary.estimated_note,
+      x_monetization_claim: summary.x_monetization_claim,
+    },
+    null,
+    2
+  );
+  document.getElementById("affiliate-table").innerHTML =
+    affiliate
+      .map(
+        (p) => `<tr>
+        <td>${p.name}</td>
+        <td>${p.network || "—"}</td>
+        <td>${p.eligibility_status}</td>
+        <td>${p.active}</td>
+      </tr>`
+      )
+      .join("") || `<tr><td colspan="4">No affiliate products yet</td></tr>`;
+  document.getElementById("digital-table").innerHTML =
+    digital
+      .map(
+        (p) => `<tr>
+        <td>${p.name}</td>
+        <td>${p.status}</td>
+        <td>${p.price_usd} ${p.currency}</td>
+        <td>${p.eligibility_status}</td>
+      </tr>`
+      )
+      .join("") || `<tr><td colspan="4">No digital products yet</td></tr>`;
+}
+
 function renderSettings(settings) {
   document.getElementById("flags-box").textContent = JSON.stringify(
     {
@@ -223,6 +274,11 @@ function renderSettings(settings) {
       x_credentials_configured: settings.safety.x_credentials_configured,
       x_client_id_configured: settings.x_client_id_configured,
       x_account_id_configured: settings.x_account_id_configured,
+      affiliate_network_configured: settings.affiliate_network_configured,
+      digital_storefront_configured: settings.digital_storefront_configured,
+      monetization_eligibility_status: settings.monetization_eligibility_status,
+      monetization_eligibility_region: settings.monetization_eligibility_region,
+      x_monetization_eligibility: settings.x_monetization_eligibility,
       credentials_note: settings.credentials_note,
     },
     null,
@@ -233,23 +289,40 @@ function renderSettings(settings) {
 async function loadAll() {
   clearError();
   try {
-    const [overview, analytics, agents, runs, drafts, queue, posts, settings] =
-      await Promise.all([
-        api("/api/dashboard/overview"),
-        api("/api/analytics/summary"),
-        api("/api/agents"),
-        api("/api/agents/runs?limit=50"),
-        api("/api/content/drafts?limit=50"),
-        api("/api/publishing/queue?limit=50"),
-        api("/api/analytics/posts?limit=50"),
-        api("/api/dashboard/settings"),
-      ]);
+    const [
+      overview,
+      analytics,
+      agents,
+      runs,
+      drafts,
+      queue,
+      posts,
+      settings,
+      eligibility,
+      monetizationSummary,
+      affiliate,
+      digital,
+    ] = await Promise.all([
+      api("/api/dashboard/overview"),
+      api("/api/analytics/summary"),
+      api("/api/agents"),
+      api("/api/agents/runs?limit=50"),
+      api("/api/content/drafts?limit=50"),
+      api("/api/publishing/queue?limit=50"),
+      api("/api/analytics/posts?limit=50"),
+      api("/api/dashboard/settings"),
+      api("/api/monetization/eligibility"),
+      api("/api/monetization/summary"),
+      api("/api/monetization/affiliate/products"),
+      api("/api/monetization/digital-products"),
+    ]);
 
     renderSafety(overview.safety);
     renderOverview(overview, analytics);
     renderAgents(agents, runs);
     renderDrafts(drafts);
     renderQueue(queue, posts);
+    renderMonetization(eligibility, monetizationSummary, affiliate, digital);
     renderSettings(settings);
   } catch (err) {
     showError(err);

@@ -13,7 +13,7 @@
         <span class="brand-mark">gx</span>
         <div>
           <strong>grok-x</strong>
-          <p>Phase 5 dashboard</p>
+          <p>Phase 6 dashboard</p>
         </div>
       </div>
       <nav>
@@ -21,6 +21,7 @@
         <button type="button" class="nav-btn" data-section="agents">Agents / runs</button>
         <button type="button" class="nav-btn" data-section="drafts">Content drafts</button>
         <button type="button" class="nav-btn" data-section="queue">Publishing queue</button>
+        <button type="button" class="nav-btn" data-section="monetization">Monetization</button>
         <button type="button" class="nav-btn" data-section="settings">Settings / flags</button>
       </nav>
       <div class="nav-foot" id="safety-chip">Loading safety…</div>
@@ -79,6 +80,28 @@
           <h2>Published posts (actual)</h2>
           <div class="table-wrap"><table><thead><tr><th>X post id</th><th>Published at</th><th>Draft</th></tr></thead><tbody id="posts-table"></tbody></table></div>
         </article>
+      </section>
+
+      <section id="section-monetization" class="panel">
+        <article>
+          <h2>Eligibility (VN)</h2>
+          <p class="warn">Status stays unverified/unknown until you confirm. X monetization is never claimed available.</p>
+          <div id="eligibility-box" class="codeblock">Loading…</div>
+        </article>
+        <article>
+          <h2>Summary</h2>
+          <div id="monetization-summary" class="codeblock">Loading…</div>
+        </article>
+        <div class="split">
+          <article>
+            <h2>Affiliate products</h2>
+            <div class="table-wrap"><table><thead><tr><th>Name</th><th>Network</th><th>Eligibility</th><th>Active</th></tr></thead><tbody id="affiliate-table"></tbody></table></div>
+          </article>
+          <article>
+            <h2>Digital products</h2>
+            <div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Price</th><th>Eligibility</th></tr></thead><tbody id="digital-table"></tbody></table></div>
+          </article>
+        </div>
       </section>
 
       <section id="section-settings" class="panel">

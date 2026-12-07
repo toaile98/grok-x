@@ -2,7 +2,7 @@
 
 Hệ thống AI autonomous cho tài khoản X (Twitter), xây dựng greenfield trong repo này theo blueprint **Grok Autonomous X Account AI Technology Blueprint v1.0**.
 
-> **Phase 5 (dashboard + analytics):** FastAPI-served minimal dashboard + APIs for Overview / Agents / Drafts / Queue / Settings. Analytics tách **actual** vs **estimated** — không claim monetization giả. **`AUTO_PUBLISH_ENABLED=false` mặc định**.
+> **Phase 6 (monetization offline-first):** Affiliate + digital product modules, disclosure enforcement, dashboard Monetization tab. Eligibility VN = **unverified/unknown** until user confirms. Không invent revenue / không claim X monetization available. **`AUTO_PUBLISH_ENABLED=false` mặc định**.
 
 ## Stack
 
@@ -25,13 +25,13 @@ backend/
   main.py, config.py
   agents/          # Research, Content, Quality wired; Publisher flag-gated
   orchestrator/    # LangGraph skeleton + research→draft helper
-  integrations/    # grok_client + x_client (credentials from env only)
+  integrations/    # grok_client + x_client + affiliate_client (credentials from env only)
   models/          # SQLAlchemy entities
-  services/        # research, content, quality, publishing, queue, scheduler, safety, dashboard, analytics
+  services/        # research, content, quality, publishing, queue, scheduler, safety, dashboard, analytics, affiliate, digital_products, monetization, disclosure
   schemas/         # Pydantic request/response models
-  api/             # health, research, content, pipeline, quality, publishing, dashboard, agents, analytics
+  api/             # health, research, content, pipeline, quality, publishing, dashboard, agents, analytics, monetization
   workers/         # Celery app, tasks (queue process + scheduler tick)
-frontend/          # Minimal dashboard (Overview, Agents, Drafts, Queue, Settings)
+frontend/          # Minimal dashboard (Overview, Agents, Drafts, Queue, Monetization, Settings)
 database/
   migrations/      # Alembic
 deployment/
@@ -47,8 +47,12 @@ tests/
 | `AUTO_PUBLISH_ENABLED` | `false` | Tắt publish (API + worker jobs) |
 | `KILL_SWITCH` | `false` | Khi `true`, chặn mọi job publish mới; queue content được giữ |
 | `AFFILIATE_ENABLED` | `false` | Monetization tắt |
+| `MONETIZATION_ELIGIBILITY_STATUS` | `unverified` | VN eligibility — không giả định available |
+| `X_MONETIZATION_ELIGIBILITY` | `unverified` | Không claim X monetization |
 
 Runtime Kill Switch: `POST /api/publishing/kill-switch` ghi `system_settings` (không xóa hàng đợi). Env `KILL_SWITCH=true` vẫn fail-closed.
+
+Affiliate/storefront live keys (optional stubs): `AFFILIATE_NETWORK_*`, `DIGITAL_STOREFRONT_*` — xem `.env.example`. Offline modules chạy không cần các key này.
 
 Không commit file `.env` hay secret thật. Dùng `.env.example` làm template.
 
@@ -101,6 +105,13 @@ docker compose -f deployment/docker-compose.yml exec api \
 | `GET` | `/api/analytics/posts` | Published posts (actual) |
 | `GET` | `/api/analytics/metrics` | Post metrics + authorized flag |
 | `GET` | `/api/analytics/revenue` | Revenue rows (`actual_only` filter) |
+| `GET` | `/api/monetization/eligibility` | VN eligibility snapshot (unverified) |
+| `GET` | `/api/monetization/summary` | Affiliate/digital/revenue summary |
+| `POST` | `/api/monetization/agent/run` | Monetization agent (offline stub-safe) |
+| `GET/POST` | `/api/monetization/affiliate/products` | Affiliate catalog |
+| `GET/POST` | `/api/monetization/affiliate/clicks` | Click tracking |
+| `GET/POST` | `/api/monetization/digital-products` | Digital product briefs |
+| `POST` | `/api/monetization/revenue` | Actual revenue (gross/fees/net validated) |
 | `POST` | `/api/research/run` | Chạy Research Agent + lưu `research_items` |
 | `GET` | `/api/research/items` | Liệt kê research |
 | `POST` | `/api/pipeline/research-to-draft` | Pipeline research→draft + `agent_runs` |
@@ -121,8 +132,9 @@ docker compose -f deployment/docker-compose.yml exec api \
 ### Analytics rules
 
 - **Actual:** `published_posts`, `post_metrics` with authorized sources (`x_api`, …), `revenue_records` where `is_actual=true`.
-- **Estimated:** intentionally `available=false` in Phase 5 — no invented engagement or monetization.
+- **Estimated:** intentionally `available=false` — no invented engagement or monetization.
 - Stub/demo metric sources are **excluded** from actual engagement totals.
+- Affiliate disclosure missing → quality rejects (blocks publish); content create also enforces disclosure when `affiliate_candidate`.
 
 ## Chạy local (không Docker)
 
@@ -152,7 +164,7 @@ export PYTHONPATH=.
 pytest -q
 ```
 
-Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempotency, scheduler tick skip when flags off, Kill Switch pause (no delete), credentials_missing on job path, dashboard APIs, actual-vs-estimated analytics separation.
+Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempotency, scheduler tick skip when flags off, Kill Switch pause (no delete), credentials_missing on job path, dashboard APIs, actual-vs-estimated analytics separation, affiliate disclosure enforcement, revenue gross/fees/net, VN eligibility unverified.
 
 ## Roadmap ngắn
 
@@ -160,8 +172,9 @@ Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempote
 2. **Phase 2:** research → draft pipeline  
 3. **Phase 3:** quality gates + X client (controlled)  
 4. **Phase 4:** scheduler, queue, idempotency, Kill Switch  
-5. **Phase 5 (hiện tại):** dashboard + authorized metrics (actual vs estimated)  
-6. **Phase 6+:** monetization modules (offline/stubbed until eligibility known), production gates  
+5. **Phase 5:** dashboard + authorized metrics (actual vs estimated)  
+6. **Phase 6 (hiện tại):** monetization modules (offline/stubbed; VN eligibility unverified)  
+7. **Phase 7:** production gates / E2E; Explicit enable `AUTO_PUBLISH` only by user  
 
 Autonomous publishing chỉ bật khi người dùng **Explicit enable** sau khi E2E gates đạt.
 

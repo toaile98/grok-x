@@ -7,6 +7,7 @@ from backend.agents import (
     QualityAgent,
     ResearchAgent,
 )
+from backend.integrations.affiliate_client import AffiliateClient
 from backend.integrations.grok_client import GrokClient
 from backend.integrations.x_client import XClient
 from backend.main import app, create_app
@@ -45,6 +46,7 @@ def test_models_and_integrations_importable() -> None:
     assert AuditLog.__tablename__ == "audit_logs"
     assert GrokClient().is_configured is False
     assert XClient().is_configured is False
+    assert AffiliateClient().is_configured is False
 
 
 def test_workflow_builder_callable() -> None:

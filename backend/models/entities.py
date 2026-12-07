@@ -189,7 +189,7 @@ class PostMetric(Base, TimestampMixin):
 
 
 class AffiliateProduct(Base, TimestampMixin):
-    """Stub: affiliate product catalog."""
+    """Affiliate product catalog — eligibility unverified until user confirms."""
 
     __tablename__ = "affiliate_products"
 
@@ -198,13 +198,28 @@ class AffiliateProduct(Base, TimestampMixin):
     url: Mapped[str] = mapped_column(Text, nullable=False, default="")
     network: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # unverified | unknown | eligible | ineligible — never invent availability
+    eligibility_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unverified"
+    )
+    eligibility_region: Mapped[str] = mapped_column(String(16), nullable=False, default="VN")
+    disclosure_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    disclosure_template: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default="Affiliate link — I may earn a commission if you purchase through this link.",
+    )
+    # Only store user-supplied / verified terms — never invent commission rates.
+    commission_terms_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    tracking_code: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata", PortableJSON, nullable=False, default=dict
     )
 
 
 class AffiliateClick(Base, TimestampMixin):
-    """Stub: click tracking (clicks ≠ conversions)."""
+    """Click tracking (clicks ≠ conversions; never invent conversion revenue)."""
 
     __tablename__ = "affiliate_clicks"
 
@@ -212,22 +227,38 @@ class AffiliateClick(Base, TimestampMixin):
     affiliate_product_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("affiliate_products.id", ondelete="CASCADE"), nullable=False
     )
+    content_draft_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("content_drafts.id", ondelete="SET NULL"), nullable=True
+    )
     clicked_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
     )
     referrer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    converted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
 class DigitalProduct(Base, TimestampMixin):
-    """Stub: digital product catalog."""
+    """Digital product catalog / briefs — storefront live sync is stubbed."""
 
     __tablename__ = "digital_products"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     price_usd: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
+    currency: Mapped[str] = mapped_column(String(8), nullable=False, default="USD")
     storefront: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    url: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # draft | brief | listed | archived
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    eligibility_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unverified"
+    )
+    eligibility_region: Mapped[str] = mapped_column(String(16), nullable=False, default="VN")
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", PortableJSON, nullable=False, default=dict
+    )
 
 
 class RevenueRecord(Base, TimestampMixin):
