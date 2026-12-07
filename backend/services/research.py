@@ -90,7 +90,14 @@ async def run_research(
     *,
     persist: bool = True,
     agent: ResearchAgent | None = None,
+    estimated_cost_usd: float = 0.01,
 ) -> tuple[ResearchAgentOutput, AgentResult, UUID | None, ResearchItem | None]:
+    from backend.services.budget import ai_work_allowed, record_ai_spend
+
+    allowed, budget_reason = ai_work_allowed(session)
+    if not allowed:
+        raise ValueError(budget_reason)
+
     agent = agent or ResearchAgent()
     context = AgentContext(payload={"topic": topic})
     result = await agent.run(context)
@@ -138,5 +145,12 @@ async def run_research(
         item = create_research_item(
             session,
             research_item_from_agent_output(output, agent_run_id=run_id),
+        )
+        # Stub pipeline records a tiny estimated cost so budget gates are exercised.
+        record_ai_spend(
+            session,
+            estimated_cost_usd,
+            actor="research",
+            reason="research_run",
         )
     return output, result, run_id, item

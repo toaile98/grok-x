@@ -17,6 +17,12 @@ from backend.schemas.content import (
 )
 from backend.schemas.dashboard import DashboardOverview, DashboardSettings
 from backend.schemas.pipeline import PipelineRequest, PipelineResult
+from backend.schemas.production import (
+    BlockerItem,
+    GateItem,
+    ProductionBlockersResponse,
+    ProductionReadiness,
+)
 from backend.schemas.publishing import (
     AuditLogRead,
     EnqueueRequest,
@@ -53,6 +59,10 @@ __all__ = [
     "DuplicateCheckResult",
     "PipelineRequest",
     "PipelineResult",
+    "BlockerItem",
+    "GateItem",
+    "ProductionBlockersResponse",
+    "ProductionReadiness",
     "QualityCheckRead",
     "QualityGateResult",
     "QualityRunRequest",

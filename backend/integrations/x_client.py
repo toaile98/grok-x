@@ -58,6 +58,79 @@ class XClient:
                 "X API credentials not configured: " + ", ".join(missing)
             )
 
+    @property
+    def refresh_configured(self) -> bool:
+        return bool(
+            self.settings.x_refresh_token
+            and self.settings.x_client_id
+            and self.settings.x_client_secret
+        )
+
+    def handle_expired_token(self) -> dict[str, Any]:
+        """
+        Offline-safe expired-token policy (blueprint §14).
+
+        Prefer refresh when OAuth refresh credentials exist; otherwise stop safely
+        without attempting network I/O. Never returns secret values.
+        """
+        if self.refresh_configured:
+            return {
+                "action": "refresh_required",
+                "stopped": False,
+                "refresh_configured": True,
+                "reason": "access token expired — refresh credentials present",
+            }
+        return {
+            "action": "stop",
+            "stopped": True,
+            "refresh_configured": False,
+            "reason": (
+                "access token expired — missing refresh credentials; "
+                "refusing further X calls"
+            ),
+        }
+
+    async def refresh_access_token(self) -> dict[str, Any]:
+        """
+        Attempt OAuth2 refresh_token grant against Official X token endpoint.
+
+        Without refresh credentials: stops safely (no network). Live path uses
+        client id/secret + refresh token from env only.
+        """
+        if not self.refresh_configured:
+            decision = self.handle_expired_token()
+            raise XClientError(decision["reason"], status_code=401)
+
+        token_url = "https://api.x.com/2/oauth2/token"
+        data = {
+            "grant_type": "refresh_token",
+            "refresh_token": self.settings.x_refresh_token,
+            "client_id": self.settings.x_client_id,
+        }
+        async with httpx.AsyncClient(timeout=self.settings.x_timeout_seconds) as client:
+            response = await client.post(
+                token_url,
+                data=data,
+                auth=(self.settings.x_client_id, self.settings.x_client_secret),
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        if response.status_code >= 400:
+            raise XClientError(
+                f"X token refresh failed (HTTP {response.status_code}) — stopping safely",
+                status_code=response.status_code,
+            )
+        payload = response.json()
+        # Do not persist automatically; caller/ops must update env/secrets store.
+        # Never echo token values in the return payload.
+        return {
+            "refreshed": True,
+            "token_type": payload.get("token_type"),
+            "expires_in": payload.get("expires_in"),
+            "scope": payload.get("scope"),
+            "access_token_returned": bool(payload.get("access_token")),
+            "refresh_token_returned": bool(payload.get("refresh_token")),
+        }
+
     async def verify_credentials(self) -> dict[str, Any]:
         """GET /2/users/me — fails safely when credentials are absent."""
         self.require_configured()
@@ -67,6 +140,12 @@ class XClient:
                 url,
                 headers=self._auth_headers(),
                 params={"user.fields": "id,username,name"},
+            )
+        if response.status_code == 401:
+            decision = self.handle_expired_token()
+            raise XClientError(
+                f"X credential verification unauthorized — {decision['action']}",
+                status_code=401,
             )
         if response.status_code >= 400:
             raise XClientError(

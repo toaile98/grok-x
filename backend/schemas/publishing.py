@@ -101,6 +101,8 @@ class SafetyStatus(BaseModel):
     x_monetization_eligibility: str = "unverified"
     affiliate_network_configured: bool = False
     digital_storefront_configured: bool = False
+    ai_budget_exceeded: bool = False
+    ai_work_allowed: bool = True
 
 
 class AuditLogRead(BaseModel):

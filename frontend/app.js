@@ -1,4 +1,4 @@
-/* grok-x Phase 6 dashboard — fetches local APIs only */
+/* grok-x Phase 7 dashboard — fetches local APIs only */
 
 const SECTIONS = {
   overview: {
@@ -252,7 +252,7 @@ function renderMonetization(eligibility, summary, affiliate, digital) {
       .join("") || `<tr><td colspan="4">No digital products yet</td></tr>`;
 }
 
-function renderSettings(settings) {
+function renderSettings(settings, readiness) {
   document.getElementById("flags-box").textContent = JSON.stringify(
     {
       feature_flags: settings.feature_flags,
@@ -284,6 +284,26 @@ function renderSettings(settings) {
     null,
     2
   );
+  const box = document.getElementById("readiness-box");
+  if (box) {
+    box.textContent = JSON.stringify(
+      {
+        offline_pipeline_complete: readiness?.offline_pipeline_complete,
+        auto_publish_enabled: readiness?.auto_publish_enabled,
+        autonomous_publish_ready: readiness?.autonomous_publish_ready,
+        checklist_summary: readiness?.checklist_summary,
+        blockers: (readiness?.blockers || []).map((b) => ({
+          id: b.id,
+          category: b.category,
+          title: b.title,
+          env_vars: b.env_vars,
+        })),
+        notes: readiness?.notes,
+      },
+      null,
+      2
+    );
+  }
 }
 
 async function loadAll() {
@@ -302,6 +322,7 @@ async function loadAll() {
       monetizationSummary,
       affiliate,
       digital,
+      readiness,
     ] = await Promise.all([
       api("/api/dashboard/overview"),
       api("/api/analytics/summary"),
@@ -315,6 +336,7 @@ async function loadAll() {
       api("/api/monetization/summary"),
       api("/api/monetization/affiliate/products"),
       api("/api/monetization/digital-products"),
+      api("/api/production/readiness"),
     ]);
 
     renderSafety(overview.safety);
@@ -323,7 +345,7 @@ async function loadAll() {
     renderDrafts(drafts);
     renderQueue(queue, posts);
     renderMonetization(eligibility, monetizationSummary, affiliate, digital);
-    renderSettings(settings);
+    renderSettings(settings, readiness);
   } catch (err) {
     showError(err);
   }

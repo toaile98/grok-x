@@ -2,7 +2,7 @@
 
 Hệ thống AI autonomous cho tài khoản X (Twitter), xây dựng greenfield trong repo này theo blueprint **Grok Autonomous X Account AI Technology Blueprint v1.0**.
 
-> **Phase 6 (monetization offline-first):** Affiliate + digital product modules, disclosure enforcement, dashboard Monetization tab. Eligibility VN = **unverified/unknown** until user confirms. Không invent revenue / không claim X monetization available. **`AUTO_PUBLISH_ENABLED=false` mặc định**.
+> **Phase 7 (production gates / offline E2E):** Acceptance tests + `/api/production/readiness` theo blueprint §14. Offline pipeline hoàn tất; live X/xAI vẫn blocked vì thiếu credentials. **`AUTO_PUBLISH_ENABLED=false` mặc định** — chỉ bật khi user Explicit enable.
 
 ## Stack
 
@@ -29,15 +29,18 @@ backend/
   models/          # SQLAlchemy entities
   services/        # research, content, quality, publishing, queue, scheduler, safety, dashboard, analytics, affiliate, digital_products, monetization, disclosure
   schemas/         # Pydantic request/response models
-  api/             # health, research, content, pipeline, quality, publishing, dashboard, agents, analytics, monetization
+  api/             # health, research, content, pipeline, quality, publishing, dashboard, agents, analytics, monetization, production
   workers/         # Celery app, tasks (queue process + scheduler tick)
 frontend/          # Minimal dashboard (Overview, Agents, Drafts, Queue, Monetization, Settings)
 database/
   migrations/      # Alembic
+docs/
+  production-readiness.md
 deployment/
   Dockerfile
   docker-compose.yml
 tests/
+.github/workflows/pytest.yml
 ```
 
 ## Feature flags an toàn
@@ -128,6 +131,10 @@ docker compose -f deployment/docker-compose.yml exec api \
 | `GET` | `/api/publishing/safety` | Flag / kill-switch / credentials snapshot |
 | `POST` | `/api/publishing/kill-switch` | Persist Kill Switch (retain queue) |
 | `GET` | `/api/publishing/audit-logs` | Audit quality/publish/queue/scheduler |
+| `GET` | `/api/production/readiness` | Blueprint §14 gates + offline completeness |
+| `GET` | `/api/production/blockers` | Credential / eligibility / explicit-enable checklist |
+
+Chi tiết checklist: [`docs/production-readiness.md`](docs/production-readiness.md).
 
 ### Analytics rules
 
@@ -164,7 +171,9 @@ export PYTHONPATH=.
 pytest -q
 ```
 
-Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempotency, scheduler tick skip when flags off, Kill Switch pause (no delete), credentials_missing on job path, dashboard APIs, actual-vs-estimated analytics separation, affiliate disclosure enforcement, revenue gross/fees/net, VN eligibility unverified.
+CI: `.github/workflows/pytest.yml` chạy cùng suite offline (không cần X/xAI keys; `AUTO_PUBLISH_ENABLED=false`).
+
+Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempotency, scheduler tick skip when flags off, Kill Switch pause (no delete), credentials_missing on job path, dashboard APIs, actual-vs-estimated analytics separation, affiliate disclosure enforcement, revenue gross/fees/net, VN eligibility unverified, **blueprint §14 E2E/acceptance**, AI budget stop, expired-token fail-closed, production readiness/blockers APIs.
 
 ## Roadmap ngắn
 
@@ -173,10 +182,10 @@ Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempote
 3. **Phase 3:** quality gates + X client (controlled)  
 4. **Phase 4:** scheduler, queue, idempotency, Kill Switch  
 5. **Phase 5:** dashboard + authorized metrics (actual vs estimated)  
-6. **Phase 6 (hiện tại):** monetization modules (offline/stubbed; VN eligibility unverified)  
-7. **Phase 7:** production gates / E2E; Explicit enable `AUTO_PUBLISH` only by user  
+6. **Phase 6:** monetization modules (offline/stubbed; VN eligibility unverified)  
+7. **Phase 7 (hiện tại):** production gates / E2E offline — pending credentials + Explicit enable  
 
-Autonomous publishing chỉ bật khi người dùng **Explicit enable** sau khi E2E gates đạt.
+Offline pipeline **complete**. Autonomous publishing chỉ bật khi người dùng **Explicit enable** sau khi credentials + eligibility sẵn sàng.
 
 ## License / ownership
 
