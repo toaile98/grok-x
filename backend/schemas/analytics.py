@@ -109,6 +109,9 @@ class PublishedPostRead(BaseModel):
     queue_item_id: Optional[UUID] = None
     x_post_id: str
     published_at: datetime
+    source: str = "x_api"
+    posted_url: Optional[str] = None
+    note: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

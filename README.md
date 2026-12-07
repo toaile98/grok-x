@@ -71,6 +71,8 @@ Không commit file `.env` hay secret thật. Dùng `.env.example` làm template.
 
 Without `X_ACCESS_TOKEN`, queue jobs refuse with `credentials_missing` (no network call). Live publish also requires flags on + approved draft + passed quality check.
 
+**Local-first (không cần X API):** trên dashboard, mở **Content drafts** / **Publishing queue** → **Sao chép** nội dung → đăng tay trên X → **Đánh dấu đã đăng** (tuỳ chọn URL / thời điểm / ghi chú). API tương đương: `POST /api/publishing/mark-published` ghi `published_posts.source=manual`, cập nhật status draft/queue, **không** gọi Official X API và **không** yêu cầu `AUTO_PUBLISH_ENABLED`.
+
 ## Chạy bằng Docker Compose
 
 ```bash
@@ -124,6 +126,7 @@ docker compose -f deployment/docker-compose.yml exec api \
 | `POST` | `/api/quality/drafts/{draft_id}/run` | Deterministic quality gates + persist |
 | `GET` | `/api/quality/checks` | Liệt kê quality_checks |
 | `POST` | `/api/publishing/test` | Controlled test-publish (flag-gated) |
+| `POST` | `/api/publishing/mark-published` | Đánh dấu đã đăng thủ công (`source=manual`, không gọi X API) |
 | `POST` | `/api/publishing/queue` | Enqueue approved draft (idempotent key) |
 | `GET` | `/api/publishing/queue` | List publishing_queue |
 | `POST` | `/api/publishing/queue/{id}/process` | Process one job (same gates as worker) |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
@@ -14,12 +15,18 @@ from backend.agents.publisher_agent import PublisherAgent
 from backend.config import Settings, get_settings
 from backend.integrations.x_client import XClient, XClientError
 from backend.models import ContentDraft, PublishedPost, PublishingQueueItem
-from backend.schemas.publishing import PublishAttemptResult
+from backend.schemas.publishing import ManualPublishResult, PublishAttemptResult
 from backend.services.agent_runs import persist_agent_invocation
 from backend.services.audit import write_audit_log
 from backend.services.quality import get_latest_quality_check
 from backend.services.queue import already_published_for_draft, build_idempotency_key
 from backend.services.safety import is_kill_switch_active, publishing_jobs_allowed
+
+# Extract numeric status id from common X/Twitter URLs when present.
+_STATUS_ID_RE = re.compile(
+    r"(?:x\.com|twitter\.com)/[^/]+/status/(\d+)",
+    re.IGNORECASE,
+)
 
 
 def _utcnow() -> datetime:
@@ -338,6 +345,7 @@ async def _finalize_live_publish(
         queue_item_id=queue_item.id,
         x_post_id=tweet.post_id,
         published_at=_utcnow(),
+        source="x_api",
         raw_response=tweet.raw,
     )
     session.add(published)
@@ -428,3 +436,202 @@ def list_queue_items(session: Session, *, limit: int = 50) -> list[PublishingQue
         .limit(limit)
     )
     return list(session.scalars(stmt))
+
+
+def _extract_x_post_id_from_url(posted_url: str | None) -> str | None:
+    if not posted_url:
+        return None
+    match = _STATUS_ID_RE.search(posted_url.strip())
+    return match.group(1) if match else None
+
+
+def _manual_x_post_id(*, posted_url: str | None, draft_id: UUID) -> str:
+    """Stable-ish unique key for manual rows; prefer real status id from URL."""
+    from_url = _extract_x_post_id_from_url(posted_url)
+    if from_url:
+        return from_url
+    return f"manual:{draft_id}:{uuid4().hex[:12]}"
+
+
+def mark_as_published(
+    session: Session,
+    *,
+    content_draft_id: UUID | None = None,
+    queue_item_id: UUID | None = None,
+    posted_url: str | None = None,
+    posted_at: datetime | None = None,
+    note: str | None = None,
+    actor: str = "dashboard",
+    settings: Settings | None = None,
+) -> ManualPublishResult:
+    """
+    Local-first: record that content was already posted (e.g. copy-paste to X).
+
+    Never calls the Official X API. Does not require AUTO_PUBLISH_ENABLED.
+    Persists published_posts with source=manual and updates draft/queue status.
+    """
+    settings = settings or get_settings()
+    if content_draft_id is None and queue_item_id is None:
+        raise HTTPException(
+            status_code=400,
+            detail="provide content_draft_id and/or queue_item_id",
+        )
+
+    queue_item: PublishingQueueItem | None = None
+    if queue_item_id is not None:
+        queue_item = session.get(PublishingQueueItem, queue_item_id)
+        if queue_item is None:
+            raise HTTPException(status_code=404, detail="publishing queue item not found")
+        if content_draft_id is None:
+            content_draft_id = queue_item.content_draft_id
+        elif queue_item.content_draft_id != content_draft_id:
+            raise HTTPException(
+                status_code=400,
+                detail="queue_item_id does not belong to content_draft_id",
+            )
+
+    assert content_draft_id is not None
+    draft = session.get(ContentDraft, content_draft_id)
+    if draft is None:
+        raise HTTPException(status_code=404, detail="content draft not found")
+
+    clean_url = (posted_url or "").strip() or None
+    clean_note = (note or "").strip() or None
+    when = posted_at or _utcnow()
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+
+    existing = already_published_for_draft(session, draft.id)
+    if existing is not None:
+        if queue_item is not None and queue_item.status != "published":
+            queue_item.status = "published"
+            queue_item.last_error = None
+            if existing.queue_item_id is None:
+                existing.queue_item_id = queue_item.id
+            session.add(queue_item)
+            session.add(existing)
+        if draft.status != "published":
+            draft.status = "published"
+            session.add(draft)
+        session.flush()
+        result = ManualPublishResult(
+            published=True,
+            already_published=True,
+            source=existing.source or "manual",
+            status="already_published",
+            reason="draft already has published_posts row — idempotent skip",
+            content_draft_id=draft.id,
+            queue_item_id=queue_item.id if queue_item else existing.queue_item_id,
+            published_post_id=existing.id,
+            x_post_id=existing.x_post_id,
+            posted_url=existing.posted_url,
+            published_at=existing.published_at,
+            note=existing.note,
+            auto_publish_enabled=settings.auto_publish_enabled,
+            x_api_called=False,
+            details={"draft_status": draft.status},
+        )
+        _audit_manual_publish(session, draft, result, actor=actor)
+        return result
+
+    x_post_id = _manual_x_post_id(posted_url=clean_url, draft_id=draft.id)
+    published = PublishedPost(
+        content_draft_id=draft.id,
+        queue_item_id=queue_item.id if queue_item else None,
+        x_post_id=x_post_id,
+        published_at=when,
+        source="manual",
+        posted_url=clean_url,
+        note=clean_note,
+        raw_response={
+            "source": "manual",
+            "x_api_called": False,
+            "posted_url": clean_url,
+            "note": clean_note,
+            "actor": actor,
+        },
+    )
+    session.add(published)
+
+    draft.status = "published"
+    session.add(draft)
+
+    if queue_item is not None:
+        queue_item.status = "published"
+        queue_item.last_error = None
+        session.add(queue_item)
+    else:
+        # Mark any open queue rows for this draft so the worker won't try live publish.
+        open_items = list(
+            session.scalars(
+                select(PublishingQueueItem).where(
+                    PublishingQueueItem.content_draft_id == draft.id,
+                    PublishingQueueItem.status.in_(
+                        ("queued", "scheduled", "paused", "failed", "publishing")
+                    ),
+                )
+            )
+        )
+        for item in open_items:
+            item.status = "published"
+            item.last_error = None
+            session.add(item)
+        if open_items and published.queue_item_id is None:
+            published.queue_item_id = open_items[0].id
+
+    session.flush()
+
+    result = ManualPublishResult(
+        published=True,
+        already_published=False,
+        source="manual",
+        status="published",
+        reason="marked published manually — no X API call",
+        content_draft_id=draft.id,
+        queue_item_id=published.queue_item_id,
+        published_post_id=published.id,
+        x_post_id=published.x_post_id,
+        posted_url=published.posted_url,
+        published_at=published.published_at,
+        note=published.note,
+        auto_publish_enabled=settings.auto_publish_enabled,
+        x_api_called=False,
+        details={
+            "draft_status": draft.status,
+            "draft_content_key": draft.content_key,
+        },
+    )
+    _audit_manual_publish(session, draft, result, actor=actor)
+    return result
+
+
+def _audit_manual_publish(
+    session: Session,
+    draft: ContentDraft,
+    result: ManualPublishResult,
+    *,
+    actor: str,
+) -> None:
+    write_audit_log(
+        session,
+        action="publish.manual",
+        actor=actor,
+        entity_type="content_draft",
+        entity_id=draft.id,
+        details={
+            "published": result.published,
+            "already_published": result.already_published,
+            "source": result.source,
+            "status": result.status,
+            "reason": result.reason,
+            "x_api_called": result.x_api_called,
+            "auto_publish_enabled": result.auto_publish_enabled,
+            "x_post_id": result.x_post_id,
+            "posted_url": result.posted_url,
+            "published_post_id": str(result.published_post_id)
+            if result.published_post_id
+            else None,
+            "queue_item_id": str(result.queue_item_id) if result.queue_item_id else None,
+            "note": result.note,
+        },
+    )

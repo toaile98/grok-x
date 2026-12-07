@@ -203,6 +203,89 @@ td.preview { max-width: 28rem; color: var(--muted); white-space: nowrap; overflo
 .badge.ok { color: var(--ok); }
 .badge.bad { color: var(--danger); }
 
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.row-actions.end { justify-content: flex-end; margin-top: 0.5rem; }
+.muted { color: var(--muted); font-size: 0.8rem; }
+.btn-sm {
+  border: 1px solid var(--line);
+  background: var(--bg2);
+  color: var(--ink);
+  border-radius: 0.4rem;
+  padding: 0.28rem 0.55rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.btn-sm:hover { border-color: var(--accent-dim); }
+.btn-sm.primary,
+.primary {
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg2));
+  color: var(--ink);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+  font: inherit;
+}
+.primary:hover { border-color: var(--accent); }
+.copy-block {
+  display: block;
+  max-width: 22rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--ink);
+  background: #0b100d;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.55rem;
+  margin: 0 0 0.35rem;
+}
+#manual-publish-dialog {
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 0;
+  background: var(--bg1);
+  color: var(--ink);
+  max-width: 32rem;
+  width: calc(100% - 2rem);
+}
+#manual-publish-dialog::backdrop {
+  background: color-mix(in srgb, black 55%, transparent);
+}
+.manual-form {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem 1.2rem 1.25rem;
+}
+.manual-form h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+.manual-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.manual-form textarea,
+.manual-form input[type="url"],
+.manual-form input[type="text"],
+.manual-form input[type="datetime-local"] {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: #0b100d;
+  color: var(--ink);
+  font: inherit;
+  padding: 0.5rem 0.65rem;
+}
+.manual-form textarea { resize: vertical; font-family: var(--font-mono); font-size: 0.85rem; }
+
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
   .nav { border-right: 0; border-bottom: 1px solid var(--line); }

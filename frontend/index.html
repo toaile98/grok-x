@@ -13,7 +13,7 @@
         <span class="brand-mark">gx</span>
         <div>
           <strong>grok-x</strong>
-          <p>Phase 6 dashboard</p>
+          <p>Local-first dashboard</p>
         </div>
       </div>
       <nav>
@@ -67,20 +67,52 @@
       <section id="section-drafts" class="panel">
         <article>
           <h2>Content drafts</h2>
-          <div class="table-wrap"><table><thead><tr><th>Key</th><th>Ver</th><th>Status</th><th>Dup</th><th>Preview</th></tr></thead><tbody id="drafts-table"></tbody></table></div>
+          <p class="warn">Sao chép nội dung thủ công lên X, rồi bấm <strong>Đánh dấu đã đăng</strong> — không gọi X API (<code>AUTO_PUBLISH</code> vẫn tắt).</p>
+          <div class="table-wrap"><table><thead><tr><th>Key</th><th>Ver</th><th>Status</th><th>Dup</th><th>Nội dung</th><th>Thao tác</th></tr></thead><tbody id="drafts-table"></tbody></table></div>
         </article>
       </section>
 
       <section id="section-queue" class="panel">
         <article>
           <h2>Publishing queue</h2>
-          <div class="table-wrap"><table><thead><tr><th>Status</th><th>Scheduled</th><th>Attempts</th><th>Idempotency</th><th>Last error</th></tr></thead><tbody id="queue-table"></tbody></table></div>
+          <p class="warn">Hàng đợi có thể đánh dấu đã đăng thủ công khi bạn đã post ngoài hệ thống.</p>
+          <div class="table-wrap"><table><thead><tr><th>Status</th><th>Scheduled</th><th>Attempts</th><th>Idempotency</th><th>Last error</th><th>Thao tác</th></tr></thead><tbody id="queue-table"></tbody></table></div>
         </article>
         <article>
           <h2>Published posts (actual)</h2>
-          <div class="table-wrap"><table><thead><tr><th>X post id</th><th>Published at</th><th>Draft</th></tr></thead><tbody id="posts-table"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>X post id</th><th>Source</th><th>Published at</th><th>URL</th><th>Draft</th></tr></thead><tbody id="posts-table"></tbody></table></div>
         </article>
       </section>
+
+      <dialog id="manual-publish-dialog">
+        <form method="dialog" id="manual-publish-form" class="manual-form">
+          <h2>Đánh dấu đã đăng</h2>
+          <p class="lede">Ghi nhận đã post thủ công. Không gọi Official X API.</p>
+          <label>Nội dung draft
+            <textarea id="manual-body" readonly rows="5"></textarea>
+          </label>
+          <div class="row-actions">
+            <button type="button" class="ghost" id="manual-copy-btn">Sao chép nội dung</button>
+            <span id="manual-copy-status" class="muted" aria-live="polite"></span>
+          </div>
+          <label>URL bài đã đăng (tuỳ chọn)
+            <input type="url" id="manual-posted-url" placeholder="https://x.com/.../status/..." />
+          </label>
+          <label>Thời điểm đăng (tuỳ chọn)
+            <input type="datetime-local" id="manual-posted-at" />
+          </label>
+          <label>Ghi chú (tuỳ chọn)
+            <input type="text" id="manual-note" maxlength="2000" placeholder="VD: đăng tay từ điện thoại" />
+          </label>
+          <input type="hidden" id="manual-draft-id" />
+          <input type="hidden" id="manual-queue-id" />
+          <div class="row-actions end">
+            <button type="button" class="ghost" id="manual-cancel-btn">Huỷ</button>
+            <button type="submit" class="primary" id="manual-submit-btn">Đánh dấu đã đăng</button>
+          </div>
+          <p id="manual-form-error" class="error hidden"></p>
+        </form>
+      </dialog>
 
       <section id="section-monetization" class="panel">
         <article>

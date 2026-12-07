@@ -116,3 +116,32 @@ class AuditLogRead(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class ManualPublishRequest(BaseModel):
+    """Mark a draft/queue item as already posted — local-first, no X API."""
+
+    content_draft_id: Optional[UUID] = None
+    queue_item_id: Optional[UUID] = None
+    posted_url: Optional[str] = Field(default=None, max_length=2048)
+    posted_at: Optional[datetime] = None
+    note: Optional[str] = Field(default=None, max_length=2000)
+    actor: str = "dashboard"
+
+
+class ManualPublishResult(BaseModel):
+    published: bool
+    already_published: bool = False
+    source: str = "manual"
+    status: str = "published"
+    reason: str = ""
+    content_draft_id: Optional[UUID] = None
+    queue_item_id: Optional[UUID] = None
+    published_post_id: Optional[UUID] = None
+    x_post_id: Optional[str] = None
+    posted_url: Optional[str] = None
+    published_at: Optional[datetime] = None
+    note: Optional[str] = None
+    auto_publish_enabled: bool = False
+    x_api_called: bool = False
+    details: dict[str, Any] = Field(default_factory=dict)
