@@ -2,7 +2,7 @@
 
 Hệ thống AI autonomous cho tài khoản X (Twitter), xây dựng greenfield trong repo này theo blueprint **Grok Autonomous X Account AI Technology Blueprint v1.0**.
 
-> **Phase 1 (scaffold):** framework backend + Docker Compose + schema lõi. **Chưa** kết nối X, **chưa** publish thật, `AUTO_PUBLISH_ENABLED=false` mặc định.
+> **Phase 2 (research→draft):** Research + Content Creator wiring, API `research_items` / `content_drafts`, versioning, duplicate checks, persist `agent_runs`. **Chưa** kết nối X, **chưa** publish thật, `AUTO_PUBLISH_ENABLED=false` mặc định.
 
 ## Stack
 
@@ -22,11 +22,13 @@ Repo độc lập — không kế thừa `grok-bingx` hay `crypto-signal-agent`.
 ```text
 backend/
   main.py, config.py
-  agents/          # 5 agent stubs
-  orchestrator/    # LangGraph skeleton
-  integrations/    # grok_client stub (no live calls)
+  agents/          # Research + Content wired; others stubs
+  orchestrator/    # LangGraph skeleton + research→draft helper
+  integrations/    # grok_client (live calls opt-in, default off)
   models/          # SQLAlchemy entities
-  api/             # health (+ future routes)
+  services/        # research, content, duplicates, agent_runs, pipeline
+  schemas/         # Pydantic request/response models
+  api/             # health, research, content, pipeline
   workers/         # Celery stub
 database/
   migrations/      # Alembic
@@ -57,8 +59,8 @@ docker compose -f deployment/docker-compose.yml up --build
 
 Services:
 
-- `api` — FastAPI trên http://localhost:8000 (`GET /health`)
-- `worker` — Celery stub (chưa chạy pipeline thật)
+- `api` — FastAPI trên http://localhost:8000 (`GET /health`, research/content APIs)
+- `worker` — Celery stub (scheduler/publish ở phase sau)
 - `postgres` — PostgreSQL 16
 - `redis` — Redis 7
 
@@ -68,6 +70,18 @@ Migrate DB (sau khi postgres sẵn sàng):
 docker compose -f deployment/docker-compose.yml exec api \
   alembic -c /app/alembic.ini upgrade head
 ```
+
+### API Phase 2 (local)
+
+| Method | Path | Mục đích |
+|---|---|---|
+| `POST` | `/api/research/run` | Chạy Research Agent + lưu `research_items` |
+| `GET` | `/api/research/items` | Liệt kê research |
+| `POST` | `/api/pipeline/research-to-draft` | Pipeline research→draft + `agent_runs` |
+| `GET` | `/api/content/drafts` | Liệt kê drafts |
+| `POST` | `/api/content/drafts/{content_key}/versions` | Tạo version mới |
+| `POST` | `/api/content/duplicates/check` | Kiểm tra trùng nội dung |
+| `GET` | `/api/agent-runs` | Lịch sử chạy agent |
 
 ## Chạy local (không Docker)
 
@@ -91,12 +105,12 @@ export PYTHONPATH=.
 pytest -q
 ```
 
-Tests Phase 1 kiểm tra: import app, flag mặc định an toàn, endpoint `/health`.
+Tests kiểm tra: flag an toàn, `/health`, Research/Content agents có sources + English draft, versioning, duplicate hash, persist `agent_runs`.
 
 ## Roadmap ngắn
 
-1. **Phase 1 (hiện tại):** scaffold + agent framework skeleton  
-2. **Phase 2:** research → draft pipeline  
+1. **Phase 1:** scaffold + agent framework skeleton  
+2. **Phase 2 (hiện tại):** research → draft pipeline  
 3. **Phase 3:** quality gates + X OAuth (controlled)  
 4. **Phase 4+:** scheduler, dashboard, monetization, production gates  
 

@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     xai_model: str = Field(default="grok-3", alias="XAI_MODEL")
     xai_base_url: str = Field(default="https://api.x.ai/v1", alias="XAI_BASE_URL")
     xai_timeout_seconds: int = Field(default=60, alias="XAI_TIMEOUT_SECONDS")
+    # Opt-in only — agents use local generators unless this is true AND a key exists.
+    xai_live_calls: bool = Field(default=False, alias="XAI_LIVE_CALLS")
+
+    duplicate_similarity_threshold: float = Field(
+        default=0.92, alias="DUPLICATE_SIMILARITY_THRESHOLD"
+    )
 
     x_client_id: str = Field(default="", alias="X_CLIENT_ID")
     x_client_secret: str = Field(default="", alias="X_CLIENT_SECRET")

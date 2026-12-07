@@ -1,4 +1,4 @@
-"""Orchestrator node helpers wrapping agent stubs."""
+"""Orchestrator node helpers wrapping agents."""
 
 from __future__ import annotations
 
@@ -15,13 +15,19 @@ from backend.orchestrator.state import WorkflowState
 
 async def research_node(state: WorkflowState) -> WorkflowState:
     result = await ResearchAgent().run(AgentContext(payload={"topic": state.get("topic", "")}))
-    return {**state, "research": result.data}
+    errors = list(state.get("errors") or [])
+    if not result.success:
+        errors.append(result.error or "research failed")
+    return {**state, "research": result.data, "errors": errors}
 
 
 async def content_node(state: WorkflowState) -> WorkflowState:
     payload = {"topic": state.get("topic", ""), **(state.get("research") or {})}
     result = await ContentAgent().run(AgentContext(payload=payload))
-    return {**state, "draft": result.data}
+    errors = list(state.get("errors") or [])
+    if not result.success:
+        errors.append(result.error or "content failed")
+    return {**state, "draft": result.data, "errors": errors}
 
 
 async def quality_node(state: WorkflowState) -> WorkflowState:
