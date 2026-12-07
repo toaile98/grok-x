@@ -15,9 +15,9 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
-        version="0.3.0",
+        version="0.4.0",
         description=(
-            "Autonomous X account AI — Phase 3 quality gates + controlled X client. "
+            "Autonomous X account AI — Phase 4 queue/scheduler/kill-switch. "
             "Publish disabled by default (AUTO_PUBLISH_ENABLED=false)."
         ),
     )

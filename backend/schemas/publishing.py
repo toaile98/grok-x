@@ -1,4 +1,4 @@
-"""Publishing / controlled test-publish schemas."""
+"""Publishing / queue / controlled test-publish schemas."""
 
 from __future__ import annotations
 
@@ -31,6 +31,71 @@ class PublishAttemptResult(BaseModel):
     kill_switch: bool = False
     credentials_configured: bool = False
     details: dict[str, Any] = Field(default_factory=dict)
+
+
+class EnqueueRequest(BaseModel):
+    content_draft_id: UUID
+    scheduled_at: Optional[datetime] = None
+    actor: str = "system"
+
+
+class QueueItemRead(BaseModel):
+    id: UUID
+    content_draft_id: UUID
+    status: str
+    scheduled_at: Optional[datetime] = None
+    idempotency_key: str
+    attempts: int
+    last_error: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class EnqueueResult(BaseModel):
+    created: bool
+    item: QueueItemRead
+
+
+class ProcessQueueRequest(BaseModel):
+    actor: str = "system"
+    dry_run: bool = False
+
+
+class SchedulerTickRequest(BaseModel):
+    actor: str = "api"
+    limit: int = Field(default=20, ge=1, le=100)
+    # When false, evaluate due items without Celery dispatch (safe local tick).
+    dispatch: bool = False
+
+
+class SchedulerTickResult(BaseModel):
+    tick_at: str
+    allowed: bool
+    reason: str
+    due_count: int
+    dispatched: list[str] = Field(default_factory=list)
+    skipped: list[dict[str, Any]] = Field(default_factory=list)
+    safety: dict[str, Any] = Field(default_factory=dict)
+    kill_switch_active: bool = False
+
+
+class KillSwitchRequest(BaseModel):
+    enabled: bool
+    actor: str = "system"
+    # When enabling, optionally pause queued/scheduled rows (never delete).
+    pause_queued: bool = True
+
+
+class SafetyStatus(BaseModel):
+    auto_publish_enabled: bool
+    kill_switch_env: bool
+    kill_switch_active: bool
+    publishing_jobs_allowed: bool
+    affiliate_enabled: bool
+    daily_post_limit: int
+    x_credentials_configured: bool
 
 
 class AuditLogRead(BaseModel):

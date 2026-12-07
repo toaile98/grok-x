@@ -7,7 +7,19 @@ from backend.schemas.content import (
     DuplicateCheckResult,
 )
 from backend.schemas.pipeline import PipelineRequest, PipelineResult
-from backend.schemas.publishing import AuditLogRead, PublishAttemptResult, TestPublishRequest
+from backend.schemas.publishing import (
+    AuditLogRead,
+    EnqueueRequest,
+    EnqueueResult,
+    KillSwitchRequest,
+    ProcessQueueRequest,
+    PublishAttemptResult,
+    QueueItemRead,
+    SafetyStatus,
+    SchedulerTickRequest,
+    SchedulerTickResult,
+    TestPublishRequest,
+)
 from backend.schemas.quality import QualityCheckRead, QualityGateResult, QualityRunRequest
 from backend.schemas.research import ResearchItemCreate, ResearchItemRead, ResearchRunRequest
 
@@ -25,6 +37,14 @@ __all__ = [
     "QualityGateResult",
     "QualityRunRequest",
     "AuditLogRead",
+    "EnqueueRequest",
+    "EnqueueResult",
+    "KillSwitchRequest",
+    "ProcessQueueRequest",
     "PublishAttemptResult",
+    "QueueItemRead",
+    "SafetyStatus",
+    "SchedulerTickRequest",
+    "SchedulerTickResult",
     "TestPublishRequest",
 ]
