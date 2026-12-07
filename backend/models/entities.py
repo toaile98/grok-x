@@ -147,10 +147,13 @@ class PublishingQueueItem(Base, TimestampMixin):
 
 
 class PublishedPost(Base, TimestampMixin):
-    """Successfully published posts on X (filled in later phases)."""
+    """Published posts — Official X API or local-first manual mark."""
 
     __tablename__ = "published_posts"
-    __table_args__ = (UniqueConstraint("x_post_id", name="uq_published_posts_x_post_id"),)
+    __table_args__ = (
+        UniqueConstraint("x_post_id", name="uq_published_posts_x_post_id"),
+        Index("ix_published_posts_source", "source"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     content_draft_id: Mapped[Optional[uuid.UUID]] = mapped_column(
@@ -163,6 +166,10 @@ class PublishedPost(Base, TimestampMixin):
     published_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
     )
+    # x_api = Official X API; manual = dashboard "Đánh dấu đã đăng" (no X call)
+    source: Mapped[str] = mapped_column(String(64), nullable=False, default="x_api")
+    posted_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     raw_response: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
 
 

@@ -11,11 +11,11 @@ const SECTIONS = {
   },
   drafts: {
     title: "Content drafts",
-    lede: "Draft versions, duplicate flags, and lifecycle status.",
+    lede: "Sao chép nội dung và đánh dấu đã đăng thủ công — không cần X API.",
   },
   queue: {
     title: "Publishing queue",
-    lede: "Queued jobs and actually published posts (when any exist).",
+    lede: "Hàng đợi + bài đã đăng (source=manual hoặc x_api).",
   },
   monetization: {
     title: "Monetization",
@@ -44,13 +44,39 @@ function clearError() {
   els.error.textContent = "";
 }
 
-async function api(path) {
-  const res = await fetch(path, { headers: { Accept: "application/json" } });
+async function api(path, options = {}) {
+  const { headers: extraHeaders, ...rest } = options;
+  const res = await fetch(path, {
+    ...rest,
+    headers: {
+      Accept: "application/json",
+      ...(rest.body ? { "Content-Type": "application/json" } : {}),
+      ...(extraHeaders || {}),
+    },
+  });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`${path} → ${res.status}: ${text.slice(0, 200)}`);
   }
+  if (res.status === 204) return null;
   return res.json();
+}
+
+async function copyText(text) {
+  const value = String(text ?? "");
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = value;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.left = "-9999px";
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand("copy");
+  document.body.removeChild(area);
 }
 
 function fmt(value) {
@@ -169,42 +195,132 @@ function renderAgents(agents, runs) {
     .join("") || `<tr><td colspan="4">No runs yet</td></tr>`;
 }
 
+function escapeAttr(value) {
+  return fmt(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function escapeHtml(value) {
+  return fmt(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function draftActionCell(d) {
+  if (d.status === "published") {
+    return `<span class="badge ok">đã đăng</span>`;
+  }
+  return `<div class="row-actions">
+    <button type="button" class="btn-sm" data-copy-draft="${d.id}">Sao chép</button>
+    <button type="button" class="btn-sm primary" data-mark-draft="${d.id}">Đánh dấu đã đăng</button>
+  </div>`;
+}
+
+function queueActionCell(q) {
+  if (q.status === "published") {
+    return `<span class="badge ok">đã đăng</span>`;
+  }
+  return `<button type="button" class="btn-sm primary" data-mark-queue="${q.id}" data-draft-id="${q.content_draft_id}">Đánh dấu đã đăng</button>`;
+}
+
 function renderDrafts(drafts) {
+  window.__draftById = Object.fromEntries((drafts || []).map((d) => [d.id, d]));
   document.getElementById("drafts-table").innerHTML = drafts
     .map(
       (d) => `<tr>
-        <td>${d.content_key}</td>
+        <td>${escapeHtml(d.content_key)}</td>
         <td>${d.version}</td>
-        <td>${d.status}</td>
+        <td>${escapeHtml(d.status)}</td>
         <td>${d.is_duplicate}</td>
-        <td class="preview" title="${fmt(d.body).replaceAll('"', "&quot;")}">${short(d.body)}</td>
+        <td>
+          <pre class="copy-block" id="draft-body-${d.id}">${escapeHtml(d.body)}</pre>
+        </td>
+        <td>${draftActionCell(d)}</td>
       </tr>`
     )
-    .join("") || `<tr><td colspan="5">No drafts yet</td></tr>`;
+    .join("") || `<tr><td colspan="6">No drafts yet</td></tr>`;
 }
 
 function renderQueue(queue, posts) {
+  window.__queueById = Object.fromEntries((queue || []).map((q) => [q.id, q]));
   document.getElementById("queue-table").innerHTML = queue
     .map(
       (q) => `<tr>
-        <td>${q.status}</td>
+        <td>${escapeHtml(q.status)}</td>
         <td>${q.scheduled_at || "—"}</td>
         <td>${q.attempts}</td>
-        <td>${short(q.idempotency_key, 40)}</td>
-        <td>${short(q.last_error || "—", 50)}</td>
+        <td>${escapeHtml(short(q.idempotency_key, 40))}</td>
+        <td>${escapeHtml(short(q.last_error || "—", 50))}</td>
+        <td>${queueActionCell(q)}</td>
       </tr>`
     )
-    .join("") || `<tr><td colspan="5">Queue empty</td></tr>`;
+    .join("") || `<tr><td colspan="6">Queue empty</td></tr>`;
 
   document.getElementById("posts-table").innerHTML = posts
     .map(
       (p) => `<tr>
-        <td>${p.x_post_id}</td>
-        <td>${p.published_at}</td>
+        <td>${escapeHtml(p.x_post_id)}</td>
+        <td><span class="badge ${p.source === "manual" ? "ok" : ""}">${escapeHtml(p.source || "—")}</span></td>
+        <td>${p.published_at || "—"}</td>
+        <td>${p.posted_url ? `<a href="${escapeAttr(p.posted_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(short(p.posted_url, 40))}</a>` : "—"}</td>
         <td>${p.content_draft_id || "—"}</td>
       </tr>`
     )
-    .join("") || `<tr><td colspan="3">No published posts (actual)</td></tr>`;
+    .join("") || `<tr><td colspan="5">No published posts (actual)</td></tr>`;
+}
+
+function openManualDialog({ draftId, queueId }) {
+  const dialog = document.getElementById("manual-publish-dialog");
+  const draft = window.__draftById?.[draftId];
+  const body = draft?.body || "";
+  document.getElementById("manual-draft-id").value = draftId || "";
+  document.getElementById("manual-queue-id").value = queueId || "";
+  document.getElementById("manual-body").value = body;
+  document.getElementById("manual-posted-url").value = "";
+  document.getElementById("manual-posted-at").value = "";
+  document.getElementById("manual-note").value = "";
+  document.getElementById("manual-copy-status").textContent = "";
+  const err = document.getElementById("manual-form-error");
+  err.classList.add("hidden");
+  err.textContent = "";
+  dialog.showModal();
+}
+
+async function submitManualPublish(event) {
+  event.preventDefault();
+  const err = document.getElementById("manual-form-error");
+  err.classList.add("hidden");
+  err.textContent = "";
+  const draftId = document.getElementById("manual-draft-id").value || null;
+  const queueId = document.getElementById("manual-queue-id").value || null;
+  const postedUrl = document.getElementById("manual-posted-url").value.trim();
+  const postedAtLocal = document.getElementById("manual-posted-at").value;
+  const note = document.getElementById("manual-note").value.trim();
+  const payload = {
+    content_draft_id: draftId,
+    queue_item_id: queueId,
+    actor: "dashboard",
+  };
+  if (postedUrl) payload.posted_url = postedUrl;
+  if (note) payload.note = note;
+  if (postedAtLocal) {
+    payload.posted_at = new Date(postedAtLocal).toISOString();
+  }
+  try {
+    await api("/api/publishing/mark-published", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    document.getElementById("manual-publish-dialog").close();
+    await loadAll();
+  } catch (error) {
+    err.textContent = String(error?.message || error);
+    err.classList.remove("hidden");
+  }
 }
 
 function renderMonetization(eligibility, summary, affiliate, digital) {
@@ -355,6 +471,52 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => setActiveSection(btn.dataset.section));
 });
 document.getElementById("refresh-btn").addEventListener("click", loadAll);
+
+document.getElementById("manual-publish-form").addEventListener("submit", submitManualPublish);
+document.getElementById("manual-cancel-btn").addEventListener("click", () => {
+  document.getElementById("manual-publish-dialog").close();
+});
+document.getElementById("manual-copy-btn").addEventListener("click", async () => {
+  const body = document.getElementById("manual-body").value;
+  const status = document.getElementById("manual-copy-status");
+  try {
+    await copyText(body);
+    status.textContent = "Đã sao chép";
+  } catch (error) {
+    status.textContent = "Không sao chép được — chọn và Ctrl/Cmd+C";
+  }
+});
+
+document.body.addEventListener("click", async (event) => {
+  const copyBtn = event.target.closest("[data-copy-draft]");
+  if (copyBtn) {
+    const id = copyBtn.getAttribute("data-copy-draft");
+    const draft = window.__draftById?.[id];
+    if (!draft) return;
+    try {
+      await copyText(draft.body);
+      copyBtn.textContent = "Đã sao chép";
+      setTimeout(() => {
+        copyBtn.textContent = "Sao chép";
+      }, 1500);
+    } catch (_err) {
+      copyBtn.textContent = "Chọn khối bên cạnh";
+    }
+    return;
+  }
+  const markDraft = event.target.closest("[data-mark-draft]");
+  if (markDraft) {
+    openManualDialog({ draftId: markDraft.getAttribute("data-mark-draft") });
+    return;
+  }
+  const markQueue = event.target.closest("[data-mark-queue]");
+  if (markQueue) {
+    openManualDialog({
+      draftId: markQueue.getAttribute("data-draft-id"),
+      queueId: markQueue.getAttribute("data-mark-queue"),
+    });
+  }
+});
 
 setActiveSection("overview");
 loadAll();

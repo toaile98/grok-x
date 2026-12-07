@@ -13,6 +13,8 @@ from backend.schemas.publishing import (
     EnqueueRequest,
     EnqueueResult,
     KillSwitchRequest,
+    ManualPublishRequest,
+    ManualPublishResult,
     ProcessQueueRequest,
     PublishAttemptResult,
     QueueItemRead,
@@ -49,6 +51,28 @@ async def test_publish(
         payload.content_draft_id,
         actor=payload.actor,
         dry_run=payload.dry_run,
+    )
+
+
+@router.post("/mark-published", response_model=ManualPublishResult)
+def mark_published(
+    payload: ManualPublishRequest,
+    db: Session = Depends(get_db),
+) -> ManualPublishResult:
+    """
+    Đánh dấu đã đăng — local-first manual publish.
+
+    Records published_posts with source=manual and updates draft/queue status.
+    Never calls the Official X API and does not require AUTO_PUBLISH_ENABLED.
+    """
+    return publishing_service.mark_as_published(
+        db,
+        content_draft_id=payload.content_draft_id,
+        queue_item_id=payload.queue_item_id,
+        posted_url=payload.posted_url,
+        posted_at=payload.posted_at,
+        note=payload.note,
+        actor=payload.actor,
     )
 
 
