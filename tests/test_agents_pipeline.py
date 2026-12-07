@@ -37,6 +37,6 @@ async def test_stub_pipeline_never_publishes() -> None:
     state = await run_stub_pipeline("automation safety")
     assert state["research"]["sources"]
     assert state["draft"]["language"] == "en"
-    assert state["quality"]["passed"] is False
-    assert state.get("halted") is True
+    assert "decision" in state["quality"]
     assert state["publish"]["published"] is False
+    assert state["publish"].get("refused") is True

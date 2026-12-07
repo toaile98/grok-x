@@ -7,6 +7,8 @@ from backend.schemas.content import (
     DuplicateCheckResult,
 )
 from backend.schemas.pipeline import PipelineRequest, PipelineResult
+from backend.schemas.publishing import AuditLogRead, PublishAttemptResult, TestPublishRequest
+from backend.schemas.quality import QualityCheckRead, QualityGateResult, QualityRunRequest
 from backend.schemas.research import ResearchItemCreate, ResearchItemRead, ResearchRunRequest
 
 __all__ = [
@@ -19,4 +21,10 @@ __all__ = [
     "DuplicateCheckResult",
     "PipelineRequest",
     "PipelineResult",
+    "QualityCheckRead",
+    "QualityGateResult",
+    "QualityRunRequest",
+    "AuditLogRead",
+    "PublishAttemptResult",
+    "TestPublishRequest",
 ]

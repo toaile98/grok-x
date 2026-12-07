@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     x_access_token: str = Field(default="", alias="X_ACCESS_TOKEN")
     x_refresh_token: str = Field(default="", alias="X_REFRESH_TOKEN")
     x_account_id: str = Field(default="", alias="X_ACCOUNT_ID")
+    x_api_base_url: str = Field(default="https://api.x.com/2", alias="X_API_BASE_URL")
+    x_timeout_seconds: int = Field(default=30, alias="X_TIMEOUT_SECONDS")
 
     daily_post_limit: int = Field(default=4, alias="DAILY_POST_LIMIT")
     daily_ai_budget_usd: float = Field(default=5.0, alias="DAILY_AI_BUDGET_USD")
@@ -54,6 +56,10 @@ class Settings(BaseSettings):
     def publishing_allowed(self) -> bool:
         """Return True only when auto-publish is on and kill switch is off."""
         return self.auto_publish_enabled and not self.kill_switch
+
+    def x_credentials_configured(self) -> bool:
+        """True when a user-context access token is present (env only)."""
+        return bool(self.x_access_token)
 
 
 @lru_cache

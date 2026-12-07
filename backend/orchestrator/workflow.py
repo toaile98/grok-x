@@ -22,8 +22,8 @@ async def run_stub_pipeline(topic: str = "ai-automation") -> WorkflowState:
     """
     Run the five-agent pipeline using direct node calls (in-memory).
 
-    Does not publish to X. Quality stub marks drafts as not passed,
-    so publish remains blocked even if AUTO_PUBLISH_ENABLED were true.
+    Does not publish to X. PublisherAgent refuses unless flags allow and
+    the controlled test-publish path is used with an approved draft.
     """
     state: WorkflowState = {"topic": topic, "errors": [], "halted": False}
     state = await nodes.research_node(state)
