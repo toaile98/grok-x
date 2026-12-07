@@ -71,11 +71,36 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # Stub worker — heartbeat only; no publish tasks in Phase 1
+    # Processes queue jobs; re-checks Kill Switch / AUTO_PUBLISH / credentials
     command: >
       celery -A backend.workers.celery_app.celery_app worker
       --loglevel=INFO
       --concurrency=1
+
+  beat:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    env_file:
+      - ../.env.example
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://grokx:grokx@postgres:5432/grokx
+      REDIS_URL: redis://redis:6379/0
+      AUTO_PUBLISH_ENABLED: "false"
+      KILL_SWITCH: "false"
+      AFFILIATE_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      worker:
+        condition: service_started
+    # Periodic publishing_queue tick (UTC); refuses dispatch when flags block
+    command: >
+      celery -A backend.workers.celery_app.celery_app beat
+      --loglevel=INFO
 
 volumes:
   postgres_data:
