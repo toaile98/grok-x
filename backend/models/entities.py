@@ -121,6 +121,7 @@ class QualityCheck(Base, TimestampMixin):
     )
     passed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    decision: Mapped[str] = mapped_column(String(32), nullable=False, default="REJECTED")
     checks: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 

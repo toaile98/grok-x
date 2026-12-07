@@ -8,8 +8,9 @@ from backend.agents import (
     ResearchAgent,
 )
 from backend.integrations.grok_client import GrokClient
+from backend.integrations.x_client import XClient
 from backend.main import app, create_app
-from backend.models import Agent, AuditLog, ContentDraft, ResearchItem
+from backend.models import Agent, AuditLog, ContentDraft, QualityCheck, ResearchItem
 from backend.orchestrator.workflow import build_workflow
 
 
@@ -40,8 +41,10 @@ def test_models_and_integrations_importable() -> None:
     assert Agent.__tablename__ == "agents"
     assert ResearchItem.__tablename__ == "research_items"
     assert ContentDraft.__tablename__ == "content_drafts"
+    assert QualityCheck.__tablename__ == "quality_checks"
     assert AuditLog.__tablename__ == "audit_logs"
     assert GrokClient().is_configured is False
+    assert XClient().is_configured is False
 
 
 def test_workflow_builder_callable() -> None:

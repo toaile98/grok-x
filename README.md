@@ -2,7 +2,7 @@
 
 Hệ thống AI autonomous cho tài khoản X (Twitter), xây dựng greenfield trong repo này theo blueprint **Grok Autonomous X Account AI Technology Blueprint v1.0**.
 
-> **Phase 2 (research→draft):** Research + Content Creator wiring, API `research_items` / `content_drafts`, versioning, duplicate checks, persist `agent_runs`. **Chưa** kết nối X, **chưa** publish thật, `AUTO_PUBLISH_ENABLED=false` mặc định.
+> **Phase 3 (quality + X):** Deterministic quality gates, Quality Agent + `quality_checks`, Official X API client (env credentials), controlled test-publish (từ chối trừ khi flag cho phép), audit logs. **`AUTO_PUBLISH_ENABLED=false` mặc định** — không bật autonomous publishing.
 
 ## Stack
 
@@ -22,13 +22,13 @@ Repo độc lập — không kế thừa `grok-bingx` hay `crypto-signal-agent`.
 ```text
 backend/
   main.py, config.py
-  agents/          # Research + Content wired; others stubs
+  agents/          # Research, Content, Quality wired; Publisher flag-gated
   orchestrator/    # LangGraph skeleton + research→draft helper
-  integrations/    # grok_client (live calls opt-in, default off)
+  integrations/    # grok_client + x_client (credentials from env only)
   models/          # SQLAlchemy entities
-  services/        # research, content, duplicates, agent_runs, pipeline
+  services/        # research, content, quality_gates, quality, publishing, audit
   schemas/         # Pydantic request/response models
-  api/             # health, research, content, pipeline
+  api/             # health, research, content, pipeline, quality, publishing
   workers/         # Celery stub
 database/
   migrations/      # Alembic
@@ -42,11 +42,23 @@ tests/
 
 | Flag | Default | Ý nghĩa |
 |---|---|---|
-| `AUTO_PUBLISH_ENABLED` | `false` | Tắt publish tự động |
+| `AUTO_PUBLISH_ENABLED` | `false` | Tắt publish (kể cả test-publish) |
 | `KILL_SWITCH` | `false` | Khi `true`, chặn mọi job publish mới |
 | `AFFILIATE_ENABLED` | `false` | Monetization tắt |
 
 Không commit file `.env` hay secret thật. Dùng `.env.example` làm template.
+
+### X credentials (optional — offline OK)
+
+| Env | Mục đích |
+|---|---|
+| `X_ACCESS_TOKEN` | User-context bearer token for Official X API |
+| `X_CLIENT_ID` / `X_CLIENT_SECRET` | OAuth app credentials (refresh later) |
+| `X_REFRESH_TOKEN` | Token refresh (not auto-wired yet) |
+| `X_ACCOUNT_ID` | Optional account id |
+| `X_API_BASE_URL` | Default `https://api.x.com/2` |
+
+Without `X_ACCESS_TOKEN`, the client fails closed (no network call). Live publish also requires flags on + approved draft + passed quality check.
 
 ## Chạy bằng Docker Compose
 
@@ -59,8 +71,8 @@ docker compose -f deployment/docker-compose.yml up --build
 
 Services:
 
-- `api` — FastAPI trên http://localhost:8000 (`GET /health`, research/content APIs)
-- `worker` — Celery stub (scheduler/publish ở phase sau)
+- `api` — FastAPI trên http://localhost:8000
+- `worker` — Celery stub (scheduler ở phase sau)
 - `postgres` — PostgreSQL 16
 - `redis` — Redis 7
 
@@ -71,7 +83,7 @@ docker compose -f deployment/docker-compose.yml exec api \
   alembic -c /app/alembic.ini upgrade head
 ```
 
-### API Phase 2 (local)
+### API Phase 3 (local)
 
 | Method | Path | Mục đích |
 |---|---|---|
@@ -81,6 +93,10 @@ docker compose -f deployment/docker-compose.yml exec api \
 | `GET` | `/api/content/drafts` | Liệt kê drafts |
 | `POST` | `/api/content/drafts/{content_key}/versions` | Tạo version mới |
 | `POST` | `/api/content/duplicates/check` | Kiểm tra trùng nội dung |
+| `POST` | `/api/quality/drafts/{draft_id}/run` | Deterministic quality gates + persist |
+| `GET` | `/api/quality/checks` | Liệt kê quality_checks |
+| `POST` | `/api/publishing/test` | Controlled test-publish (flag-gated) |
+| `GET` | `/api/publishing/audit-logs` | Audit quality/publish attempts |
 | `GET` | `/api/agent-runs` | Lịch sử chạy agent |
 
 ## Chạy local (không Docker)
@@ -105,13 +121,13 @@ export PYTHONPATH=.
 pytest -q
 ```
 
-Tests kiểm tra: flag an toàn, `/health`, Research/Content agents có sources + English draft, versioning, duplicate hash, persist `agent_runs`.
+Tests kiểm tra: flag an toàn, quality gates (sources/limits/disclosure/duplicates), publish refusals, X client fail-closed without credentials, audit logs.
 
 ## Roadmap ngắn
 
 1. **Phase 1:** scaffold + agent framework skeleton  
-2. **Phase 2 (hiện tại):** research → draft pipeline  
-3. **Phase 3:** quality gates + X OAuth (controlled)  
+2. **Phase 2:** research → draft pipeline  
+3. **Phase 3 (hiện tại):** quality gates + X client (controlled)  
 4. **Phase 4+:** scheduler, dashboard, monetization, production gates  
 
 Autonomous publishing chỉ bật khi người dùng **Explicit enable** sau khi E2E gates đạt.
