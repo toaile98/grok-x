@@ -53,6 +53,16 @@ class Settings(BaseSettings):
     affiliate_enabled: bool = Field(default=False, alias="AFFILIATE_ENABLED")
     kill_switch: bool = Field(default=False, alias="KILL_SWITCH")
 
+    # Offline scheduled research → draft (Celery beat). Never posts to X.
+    draft_schedule_enabled: bool = Field(default=True, alias="DRAFT_SCHEDULE_ENABLED")
+    draft_schedule_interval_seconds: int = Field(
+        default=900, alias="DRAFT_SCHEDULE_INTERVAL_SECONDS"
+    )
+    draft_schedule_topic_prefix: str = Field(
+        default="local scheduled draft",
+        alias="DRAFT_SCHEDULE_TOPIC_PREFIX",
+    )
+
     # Monetization eligibility — never invent; VN stays unverified until user confirms.
     # Values: unverified | unknown | eligible | ineligible
     monetization_eligibility_status: str = Field(

@@ -38,6 +38,8 @@ services:
       AUTO_PUBLISH_ENABLED: "false"
       KILL_SWITCH: "false"
       AFFILIATE_ENABLED: "false"
+      DRAFT_SCHEDULE_ENABLED: "true"
+      DRAFT_SCHEDULE_INTERVAL_SECONDS: "900"
     ports:
       - "8000:8000"
     depends_on:
@@ -67,12 +69,14 @@ services:
       AUTO_PUBLISH_ENABLED: "false"
       KILL_SWITCH: "false"
       AFFILIATE_ENABLED: "false"
+      DRAFT_SCHEDULE_ENABLED: "true"
+      DRAFT_SCHEDULE_INTERVAL_SECONDS: "900"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # Processes queue jobs; re-checks Kill Switch / AUTO_PUBLISH / credentials
+    # Processes queue jobs + scheduled offline drafts; re-checks Kill Switch / AUTO_PUBLISH / credentials
     command: >
       celery -A backend.workers.celery_app.celery_app worker
       --loglevel=INFO
@@ -91,6 +95,8 @@ services:
       AUTO_PUBLISH_ENABLED: "false"
       KILL_SWITCH: "false"
       AFFILIATE_ENABLED: "false"
+      DRAFT_SCHEDULE_ENABLED: "true"
+      DRAFT_SCHEDULE_INTERVAL_SECONDS: "900"
     depends_on:
       postgres:
         condition: service_healthy
@@ -98,7 +104,7 @@ services:
         condition: service_healthy
       worker:
         condition: service_started
-    # Periodic publishing_queue tick (UTC); refuses dispatch when flags block
+    # Periodic publishing_queue tick + offline research→draft (UTC); publish refuses when flags block
     command: >
       celery -A backend.workers.celery_app.celery_app beat
       --loglevel=INFO

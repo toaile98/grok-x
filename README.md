@@ -48,8 +48,10 @@ tests/
 | Flag | Default | Ý nghĩa |
 |---|---|---|
 | `AUTO_PUBLISH_ENABLED` | `false` | Tắt publish (API + worker jobs) |
-| `KILL_SWITCH` | `false` | Khi `true`, chặn mọi job publish mới; queue content được giữ |
+| `KILL_SWITCH` | `false` | Khi `true`, chặn mọi job publish mới **và** scheduled draft; queue content được giữ |
 | `AFFILIATE_ENABLED` | `false` | Monetization tắt |
+| `DRAFT_SCHEDULE_ENABLED` | `true` | Celery beat chạy research→draft offline (không post X) |
+| `DRAFT_SCHEDULE_INTERVAL_SECONDS` | `900` | Khoảng cách tick draft (mặc định 15 phút) |
 | `MONETIZATION_ELIGIBILITY_STATUS` | `unverified` | VN eligibility — không giả định available |
 | `X_MONETIZATION_ELIGIBILITY` | `unverified` | Không claim X monetization |
 
@@ -85,8 +87,8 @@ docker compose -f deployment/docker-compose.yml up --build
 Services:
 
 - `api` — FastAPI + dashboard trên http://localhost:8000 (UI `/`, API `/api/...`)
-- `worker` — Celery worker (process queue items)
-- `beat` — Celery beat (scheduler tick mỗi phút UTC)
+- `worker` — Celery worker (process queue items + research→draft ticks)
+- `beat` — Celery beat (publish queue mỗi phút UTC; research→draft theo `DRAFT_SCHEDULE_INTERVAL_SECONDS`)
 - `postgres` — PostgreSQL 16
 - `redis` — Redis 7
 
@@ -176,7 +178,7 @@ pytest -q
 
 CI: `.github/workflows/pytest.yml` chạy cùng suite offline (không cần X/xAI keys; `AUTO_PUBLISH_ENABLED=false`).
 
-Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempotency, scheduler tick skip when flags off, Kill Switch pause (no delete), credentials_missing on job path, dashboard APIs, actual-vs-estimated analytics separation, affiliate disclosure enforcement, revenue gross/fees/net, VN eligibility unverified, **blueprint §14 E2E/acceptance**, AI budget stop, expired-token fail-closed, production readiness/blockers APIs.
+Tests kiểm tra: flag an toàn, quality gates, publish refusals, queue idempotency, scheduler tick skip when flags off, Kill Switch pause (no delete), credentials_missing on job path, **scheduled research→draft beat wiring**, dashboard APIs, actual-vs-estimated analytics separation, affiliate disclosure enforcement, revenue gross/fees/net, VN eligibility unverified, **blueprint §14 E2E/acceptance**, AI budget stop, expired-token fail-closed, production readiness/blockers APIs.
 
 ## Roadmap ngắn
 

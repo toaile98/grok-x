@@ -7,6 +7,9 @@ from backend.config import get_settings
 
 settings = get_settings()
 
+# Local default 15m; clamp so misconfigured env cannot thrash the worker.
+_draft_interval = float(max(60, int(settings.draft_schedule_interval_seconds or 900)))
+
 celery_app = Celery(
     "grok_x",
     broker=settings.redis_url,
@@ -21,13 +24,19 @@ celery_app.conf.update(
     task_serializer="json",
     accept_content=["json"],
     result_serializer="json",
-    # Beat: scan publishing_queue every minute (UTC).
+    # Beat: publish queue tick + offline research→draft (UTC).
     beat_schedule={
         "publishing-queue-tick": {
             "task": "grok_x.scheduler_tick",
             "schedule": 60.0,
             "args": (),
             "kwargs": {"limit": 20, "dispatch": True},
+        },
+        "research-to-draft-tick": {
+            "task": "grok_x.research_to_draft_tick",
+            "schedule": _draft_interval,
+            "args": (),
+            "kwargs": {},
         },
     },
 )

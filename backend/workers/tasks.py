@@ -1,4 +1,4 @@
-"""Celery tasks for publishing queue processing and scheduler ticks."""
+"""Celery tasks for publishing queue, scheduler ticks, and offline drafts."""
 
 from __future__ import annotations
 
@@ -96,6 +96,45 @@ def scheduler_tick(self, limit: int = 20, dispatch: bool = True) -> dict[str, An
     except Exception:
         session.rollback()
         logger.exception("scheduler tick failed")
+        raise
+    finally:
+        session.close()
+
+
+@celery_app.task(name="grok_x.research_to_draft_tick", bind=True, max_retries=0)
+def research_to_draft_tick(self, topic: str | None = None) -> dict[str, Any]:  # noqa: ANN001
+    """
+    Periodic offline research → content draft.
+
+    Respects Kill Switch and AI budget. Never auto-publishes to X regardless of
+    AUTO_PUBLISH_ENABLED (local-first stub generators work without XAI_API_KEY).
+    """
+    get_settings.cache_clear()
+    reset_engine_cache()
+    configure_session_factory()
+    session = SessionLocal()
+    try:
+        from backend.services.draft_scheduler import run_draft_schedule_tick
+
+        result = _run_async(
+            run_draft_schedule_tick(
+                session,
+                actor="celery:research_to_draft_tick",
+                topic=topic,
+            )
+        )
+        session.commit()
+        logger.info(
+            "research-to-draft tick allowed=%s halted=%s draft_id=%s published=%s",
+            result.get("allowed"),
+            result.get("halted"),
+            result.get("draft_id"),
+            result.get("published"),
+        )
+        return result
+    except Exception:
+        session.rollback()
+        logger.exception("research-to-draft tick failed")
         raise
     finally:
         session.close()
