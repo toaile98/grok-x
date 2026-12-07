@@ -1,8 +1,11 @@
-"""FastAPI application entrypoint for grok-x Phase 1 scaffold."""
+"""FastAPI application entrypoint for grok-x."""
 
 from fastapi import FastAPI
 
+from backend.api.content import router as content_router
 from backend.api.health import router as health_router
+from backend.api.pipeline import router as pipeline_router
+from backend.api.research import router as research_router
 from backend.config import get_settings
 
 
@@ -10,10 +13,16 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
-        version="0.1.0",
-        description="Autonomous X account AI scaffold — publish disabled by default.",
+        version="0.2.0",
+        description=(
+            "Autonomous X account AI — Phase 2 research→draft pipeline. "
+            "Publish disabled by default."
+        ),
     )
     app.include_router(health_router)
+    app.include_router(research_router)
+    app.include_router(content_router)
+    app.include_router(pipeline_router)
     return app
 
 

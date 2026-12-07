@@ -33,4 +33,4 @@ class BaseAgent(ABC):
 
     @abstractmethod
     async def run(self, context: AgentContext) -> AgentResult:
-        """Execute one agent turn. No external side effects in Phase 1 stubs."""
+        """Execute one agent turn. Publishing side effects remain out of scope."""

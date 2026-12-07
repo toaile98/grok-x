@@ -17,11 +17,12 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from backend.db_types import PortableJSON
 from backend.models.base import Base, TimestampMixin, utcnow
 
 
@@ -34,12 +35,12 @@ class Agent(Base, TimestampMixin):
 
     __tablename__ = "agents"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     name: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     agent_type: Mapped[str] = mapped_column(String(64), nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     prompt_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v0")
-    config: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    config: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
 
     runs: Mapped[list[AgentRun]] = relationship(back_populates="agent")
 
@@ -50,13 +51,13 @@ class AgentRun(Base, TimestampMixin):
     __tablename__ = "agent_runs"
     __table_args__ = (Index("ix_agent_runs_agent_id_created_at", "agent_id", "created_at"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     agent_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False
     )
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
-    input_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
-    output_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    input_payload: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
+    output_payload: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -70,14 +71,14 @@ class ResearchItem(Base, TimestampMixin):
     __tablename__ = "research_items"
     __table_args__ = (Index("ix_research_items_status", "status"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     topic: Mapped[str] = mapped_column(String(512), nullable=False)
     summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    sources: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)
-    evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    sources: Mapped[list[Any]] = mapped_column(PortableJSON, nullable=False, default=list)
+    evidence: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="new")
     agent_run_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), ForeignKey("agent_runs.id", ondelete="SET NULL"), nullable=True
     )
 
 
@@ -87,10 +88,11 @@ class ContentDraft(Base, TimestampMixin):
     __tablename__ = "content_drafts"
     __table_args__ = (
         Index("ix_content_drafts_status", "status"),
+        Index("ix_content_drafts_body_hash", "body_hash"),
         UniqueConstraint("content_key", "version", name="uq_content_drafts_key_version"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     content_key: Mapped[str] = mapped_column(String(128), nullable=False)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     format: Mapped[str] = mapped_column(String(32), nullable=False, default="tweet")
@@ -98,11 +100,13 @@ class ContentDraft(Base, TimestampMixin):
     language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
     research_item_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("research_items.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), ForeignKey("research_items.id", ondelete="SET NULL"), nullable=True
     )
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
-        "metadata", JSONB, nullable=False, default=dict
+        "metadata", PortableJSON, nullable=False, default=dict
     )
+    body_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    is_duplicate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
 class QualityCheck(Base, TimestampMixin):
@@ -111,13 +115,13 @@ class QualityCheck(Base, TimestampMixin):
     __tablename__ = "quality_checks"
     __table_args__ = (Index("ix_quality_checks_draft_id", "content_draft_id"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     content_draft_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("content_drafts.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), ForeignKey("content_drafts.id", ondelete="CASCADE"), nullable=False
     )
     passed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    checks: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    checks: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 
@@ -130,9 +134,9 @@ class PublishingQueueItem(Base, TimestampMixin):
         Index("ix_publishing_queue_status_scheduled", "status", "scheduled_at"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     content_draft_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("content_drafts.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), ForeignKey("content_drafts.id", ondelete="CASCADE"), nullable=False
     )
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued")
     scheduled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -147,18 +151,18 @@ class PublishedPost(Base, TimestampMixin):
     __tablename__ = "published_posts"
     __table_args__ = (UniqueConstraint("x_post_id", name="uq_published_posts_x_post_id"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     content_draft_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("content_drafts.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), ForeignKey("content_drafts.id", ondelete="SET NULL"), nullable=True
     )
     queue_item_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("publishing_queue.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), ForeignKey("publishing_queue.id", ondelete="SET NULL"), nullable=True
     )
     x_post_id: Mapped[str] = mapped_column(String(64), nullable=False)
     published_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
     )
-    raw_response: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    raw_response: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
 
 
 # --- Monetization stubs (tables exist; logic deferred) ---
@@ -169,9 +173,9 @@ class PostMetric(Base, TimestampMixin):
 
     __tablename__ = "post_metrics"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     published_post_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("published_posts.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), ForeignKey("published_posts.id", ondelete="CASCADE"), nullable=False
     )
     impressions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     likes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -188,13 +192,13 @@ class AffiliateProduct(Base, TimestampMixin):
 
     __tablename__ = "affiliate_products"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
     url: Mapped[str] = mapped_column(Text, nullable=False, default="")
     network: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
-        "metadata", JSONB, nullable=False, default=dict
+        "metadata", PortableJSON, nullable=False, default=dict
     )
 
 
@@ -203,9 +207,9 @@ class AffiliateClick(Base, TimestampMixin):
 
     __tablename__ = "affiliate_clicks"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     affiliate_product_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("affiliate_products.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), ForeignKey("affiliate_products.id", ondelete="CASCADE"), nullable=False
     )
     clicked_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
@@ -218,7 +222,7 @@ class DigitalProduct(Base, TimestampMixin):
 
     __tablename__ = "digital_products"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
     price_usd: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     storefront: Mapped[str] = mapped_column(String(64), nullable=False, default="")
@@ -230,7 +234,7 @@ class RevenueRecord(Base, TimestampMixin):
 
     __tablename__ = "revenue_records"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     source: Mapped[str] = mapped_column(String(64), nullable=False)
     gross_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     fees: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
@@ -248,9 +252,9 @@ class SystemSetting(Base, TimestampMixin):
 
     __tablename__ = "system_settings"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
-    value: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    value: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 
@@ -260,9 +264,9 @@ class AuditLog(Base, TimestampMixin):
     __tablename__ = "audit_logs"
     __table_args__ = (Index("ix_audit_logs_created_at", "created_at"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
     actor: Mapped[str] = mapped_column(String(128), nullable=False, default="system")
     action: Mapped[str] = mapped_column(String(128), nullable=False)
     entity_type: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     entity_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
-    details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    details: Mapped[dict[str, Any]] = mapped_column(PortableJSON, nullable=False, default=dict)
