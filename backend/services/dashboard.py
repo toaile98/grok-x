@@ -10,10 +10,12 @@ from sqlalchemy.orm import Session
 
 from backend.config import Settings, get_settings
 from backend.models import (
+    AffiliateProduct,
     Agent,
     AgentRun,
     AuditLog,
     ContentDraft,
+    DigitalProduct,
     PublishedPost,
     PublishingQueueItem,
     QualityCheck,
@@ -27,6 +29,7 @@ from backend.schemas.dashboard import (
     OverviewCounts,
 )
 from backend.schemas.publishing import SafetyStatus
+from backend.services.monetization import build_eligibility_snapshot
 from backend.services.safety import KILL_SWITCH_SETTING_KEY, get_system_setting, safety_snapshot
 
 
@@ -51,11 +54,14 @@ def build_overview(session: Session, settings: Settings | None = None) -> Dashbo
         queue_items=_count(session, PublishingQueueItem),
         published_posts=_count(session, PublishedPost),
         audit_logs=_count(session, AuditLog),
+        affiliate_products=_count(session, AffiliateProduct),
+        digital_products=_count(session, DigitalProduct),
     )
     recent_runs = list(
         session.scalars(select(AgentRun).order_by(AgentRun.created_at.desc()).limit(50))
     )
     status_counter = Counter(run.status for run in recent_runs)
+    eligibility = build_eligibility_snapshot(settings)
     return DashboardOverview(
         counts=counts,
         drafts_by_status=_counts_by_status(session, ContentDraft, ContentDraft.status),
@@ -67,6 +73,7 @@ def build_overview(session: Session, settings: Settings | None = None) -> Dashbo
             for status, count in sorted(status_counter.items())
         ],
         safety=safety,
+        monetization_eligibility=eligibility.model_dump(),
     )
 
 
@@ -93,6 +100,11 @@ def build_settings(session: Session, settings: Settings | None = None) -> Dashbo
         xai_key_configured=bool(settings.xai_api_key),
         x_client_id_configured=bool(settings.x_client_id),
         x_account_id_configured=bool(settings.x_account_id),
+        affiliate_network_configured=settings.affiliate_network_configured(),
+        digital_storefront_configured=settings.digital_storefront_configured(),
+        monetization_eligibility_status=settings.monetization_eligibility_status,
+        monetization_eligibility_region=settings.monetization_eligibility_region,
+        x_monetization_eligibility=settings.x_monetization_eligibility,
         feature_flags={
             "AUTO_PUBLISH_ENABLED": settings.auto_publish_enabled,
             "KILL_SWITCH": settings.kill_switch,

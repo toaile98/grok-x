@@ -66,6 +66,11 @@ def safety_snapshot(
         "affiliate_enabled": settings.affiliate_enabled,
         "daily_post_limit": settings.daily_post_limit,
         "x_credentials_configured": settings.x_credentials_configured(),
+        "monetization_eligibility_status": settings.monetization_eligibility_status,
+        "monetization_eligibility_region": settings.monetization_eligibility_region,
+        "x_monetization_eligibility": settings.x_monetization_eligibility,
+        "affiliate_network_configured": settings.affiliate_network_configured(),
+        "digital_storefront_configured": settings.digital_storefront_configured(),
     }
 
 

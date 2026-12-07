@@ -53,6 +53,35 @@ class Settings(BaseSettings):
     affiliate_enabled: bool = Field(default=False, alias="AFFILIATE_ENABLED")
     kill_switch: bool = Field(default=False, alias="KILL_SWITCH")
 
+    # Monetization eligibility — never invent; VN stays unverified until user confirms.
+    # Values: unverified | unknown | eligible | ineligible
+    monetization_eligibility_status: str = Field(
+        default="unverified", alias="MONETIZATION_ELIGIBILITY_STATUS"
+    )
+    monetization_eligibility_region: str = Field(
+        default="VN", alias="MONETIZATION_ELIGIBILITY_REGION"
+    )
+    x_monetization_eligibility: str = Field(
+        default="unverified", alias="X_MONETIZATION_ELIGIBILITY"
+    )
+
+    # Affiliate network stubs (optional — offline modules work without these).
+    affiliate_network_name: str = Field(default="", alias="AFFILIATE_NETWORK_NAME")
+    affiliate_network_api_key: str = Field(default="", alias="AFFILIATE_NETWORK_API_KEY")
+    affiliate_network_api_base_url: str = Field(
+        default="", alias="AFFILIATE_NETWORK_API_BASE_URL"
+    )
+    affiliate_network_publisher_id: str = Field(
+        default="", alias="AFFILIATE_NETWORK_PUBLISHER_ID"
+    )
+
+    # Digital product storefront stubs (Gumroad/Payhip evaluate later).
+    digital_storefront_name: str = Field(default="", alias="DIGITAL_STOREFRONT_NAME")
+    digital_storefront_api_key: str = Field(default="", alias="DIGITAL_STOREFRONT_API_KEY")
+    digital_storefront_api_base_url: str = Field(
+        default="", alias="DIGITAL_STOREFRONT_API_BASE_URL"
+    )
+
     def publishing_allowed(self) -> bool:
         """Return True only when auto-publish is on and kill switch is off."""
         return self.auto_publish_enabled and not self.kill_switch
@@ -60,6 +89,14 @@ class Settings(BaseSettings):
     def x_credentials_configured(self) -> bool:
         """True when a user-context access token is present (env only)."""
         return bool(self.x_access_token)
+
+    def affiliate_network_configured(self) -> bool:
+        """True only when a live affiliate network API key is present."""
+        return bool(self.affiliate_network_api_key.strip())
+
+    def digital_storefront_configured(self) -> bool:
+        """True only when a live storefront API key is present."""
+        return bool(self.digital_storefront_api_key.strip())
 
 
 @lru_cache

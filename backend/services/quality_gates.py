@@ -2,22 +2,19 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
-from urllib.parse import urlparse
 
 from backend.config import Settings, get_settings
 from backend.schemas.quality import GateCheckResult, QualityGateResult
+from backend.services.disclosure import (
+    affiliate_candidate_from_payload,
+    disclosure_present,
+    disclosure_text_from_payload,
+    extract_urls,
+    url_scheme_ok,
+)
 
 MAX_TWEET_CHARS = 280
-URL_RE = re.compile(r"https?://[^\s<>\"')\]]+|javascript:[^\s<>\"']+|data:[^\s<>\"']+", re.I)
-DISCLOSURE_MARKERS = (
-    "affiliate",
-    "commission",
-    "i may earn",
-    "partner link",
-    "sponsored",
-)
 
 
 def _as_list_sources(metadata: dict[str, Any], payload: dict[str, Any]) -> list[dict[str, Any]]:
@@ -33,38 +30,20 @@ def _as_list_sources(metadata: dict[str, Any], payload: dict[str, Any]) -> list[
     return normalized
 
 
-def _extract_urls(*texts: str) -> list[str]:
-    found: list[str] = []
-    for text in texts:
-        if not text:
-            continue
-        found.extend(URL_RE.findall(text))
-    return found
-
-
-def _url_scheme_ok(url: str) -> bool:
-    try:
-        parsed = urlparse(url)
-    except ValueError:
-        return False
-    return parsed.scheme.lower() in {"http", "https"} and bool(parsed.netloc)
-
-
-def _has_disclosure(text: str) -> bool:
-    lowered = text.lower()
-    return any(marker in lowered for marker in DISCLOSURE_MARKERS)
-
-
 def evaluate_quality_payload(
     payload: dict[str, Any],
     *,
     settings: Settings | None = None,
+    known_affiliate_urls: list[str] | None = None,
 ) -> QualityGateResult:
     """
     Evaluate a draft-like payload with deterministic rules.
 
     Works for in-memory orchestrator payloads and persisted ContentDraft fields
     (pass body/format/language/metadata/is_duplicate/status).
+
+    known_affiliate_urls: optional catalog URLs — if present in the body,
+    the draft is treated as an affiliate candidate (disclosure required).
     """
     settings = settings or get_settings()
     score_min = int(settings.quality_score_min)
@@ -84,18 +63,29 @@ def evaluate_quality_payload(
     language = str(payload.get("language") or "en").lower()
     is_duplicate = bool(payload.get("is_duplicate", False))
     status = str(payload.get("status") or "draft")
-    affiliate_candidate = bool(
-        payload.get("affiliate_candidate")
-        or metadata.get("affiliate_candidate")
-        or settings.affiliate_enabled
-    )
-    disclosure = str(
-        payload.get("affiliate_disclosure") or metadata.get("affiliate_disclosure") or ""
-    )
+    disclosure = disclosure_text_from_payload(payload)
     sources = _as_list_sources(metadata, payload)
     posts = payload.get("posts") or metadata.get("posts") or []
     if not isinstance(posts, list):
         posts = []
+
+    body_urls = extract_urls(body, disclosure, *[str(p) for p in posts])
+    catalog_hits: list[str] = []
+    if known_affiliate_urls:
+        normalized_body = {u.strip().rstrip("/") for u in body_urls}
+        for raw in known_affiliate_urls:
+            candidate = (raw or "").strip().rstrip("/")
+            if candidate and candidate in normalized_body:
+                catalog_hits.append(raw)
+
+    affiliate_candidate = (
+        affiliate_candidate_from_payload(payload)
+        or bool(catalog_hits)
+        or (
+            settings.affiliate_enabled
+            and bool(payload.get("affiliate_links") or metadata.get("affiliate_links"))
+        )
+    )
 
     checks: list[GateCheckResult] = []
     issues: list[str] = []
@@ -183,8 +173,8 @@ def evaluate_quality_payload(
 
     # 6) URL scheme / safety
     urls = list(source_urls)
-    urls.extend(_extract_urls(body, disclosure, *[str(p) for p in posts]))
-    bad_urls = [u for u in urls if not _url_scheme_ok(u)]
+    urls.extend(body_urls)
+    bad_urls = [u for u in urls if not url_scheme_ok(u)]
     url_ok = len(bad_urls) == 0
     checks.append(
         GateCheckResult(
@@ -198,11 +188,11 @@ def evaluate_quality_payload(
         issues.append("unsafe or invalid URL scheme")
         required.append("Use only http/https URLs")
 
-    # 7) Affiliate disclosure when candidate
+    # 7) Affiliate disclosure when candidate (blocks publish via quality fail)
     disclosure_ok = True
     if affiliate_candidate:
-        disclosure_ok = bool(disclosure.strip()) and _has_disclosure(
-            f"{disclosure}\n{body}"
+        disclosure_ok = bool(disclosure.strip()) and disclosure_present(
+            body=body, disclosure=disclosure
         )
     checks.append(
         GateCheckResult(
@@ -212,7 +202,11 @@ def evaluate_quality_payload(
             detail=(
                 "not_required"
                 if not affiliate_candidate
-                else ("present" if disclosure_ok else "missing")
+                else (
+                    "present"
+                    if disclosure_ok
+                    else ("missing;catalog_url_match" if catalog_hits else "missing")
+                )
             ),
         )
     )
@@ -220,7 +214,7 @@ def evaluate_quality_payload(
         issues.append("affiliate disclosure required")
         required.append("Add clear affiliate disclosure near the recommendation")
 
-    # 8) Status transition eligibility (soft — rejected duplicates blocked hard)
+    # 8) Status transition eligibility
     status_blocked = status in {"rejected", "duplicate", "published"}
     status_ok = not status_blocked
     checks.append(
@@ -251,7 +245,7 @@ def evaluate_quality_payload(
     )
 
     mandatory_failed = [c for c in checks if c.mandatory and not c.passed]
-    for failed in mandatory_failed:
+    for _failed in mandatory_failed:
         score -= 20
     score = max(0, min(100, score))
 
@@ -296,6 +290,14 @@ def draft_to_quality_payload(draft: Any) -> dict[str, Any]:
             (metadata or {}).get("affiliate_disclosure", "")
             if isinstance(metadata, dict)
             else ""
+        ),
+        "affiliate_product_ids": (
+            (metadata or {}).get("affiliate_product_ids", [])
+            if isinstance(metadata, dict)
+            else []
+        ),
+        "affiliate_links": (
+            (metadata or {}).get("affiliate_links", []) if isinstance(metadata, dict) else []
         ),
         "sources": (metadata or {}).get("sources", []) if isinstance(metadata, dict) else [],
         "posts": (metadata or {}).get("posts", []) if isinstance(metadata, dict) else [],

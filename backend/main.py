@@ -11,6 +11,7 @@ from backend.api.analytics import router as analytics_router
 from backend.api.content import router as content_router
 from backend.api.dashboard import router as dashboard_router
 from backend.api.health import router as health_router
+from backend.api.monetization import router as monetization_router
 from backend.api.pipeline import router as pipeline_router
 from backend.api.publishing import router as publishing_router
 from backend.api.quality import router as quality_router
@@ -24,11 +25,11 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
-        version="0.5.0",
+        version="0.6.0",
         description=(
-            "Autonomous X account AI — Phase 5 dashboard + analytics. "
+            "Autonomous X account AI — Phase 6 monetization modules (offline-first). "
             "Publish disabled by default (AUTO_PUBLISH_ENABLED=false). "
-            "Analytics separate actual vs estimated; no fake monetization claims."
+            "VN eligibility unverified; no invented revenue or X monetization claims."
         ),
     )
     app.include_router(health_router)
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard_router)
     app.include_router(agents_router)
     app.include_router(analytics_router)
+    app.include_router(monetization_router)
 
     if FRONTEND_DIR.is_dir():
         app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")

@@ -96,6 +96,11 @@ class SafetyStatus(BaseModel):
     affiliate_enabled: bool
     daily_post_limit: int
     x_credentials_configured: bool
+    monetization_eligibility_status: str = "unverified"
+    monetization_eligibility_region: str = "VN"
+    x_monetization_eligibility: str = "unverified"
+    affiliate_network_configured: bool = False
+    digital_storefront_configured: bool = False
 
 
 class AuditLogRead(BaseModel):

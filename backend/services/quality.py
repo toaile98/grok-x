@@ -8,14 +8,19 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.agents.base import AgentContext, AgentResult
+from backend.agents.base import AgentResult
 from backend.agents.quality_agent import QualityAgent
 from backend.config import get_settings
-from backend.models import ContentDraft, QualityCheck
+from backend.models import AffiliateProduct, ContentDraft, QualityCheck
 from backend.schemas.quality import QualityCheckRead, QualityGateResult
 from backend.services.agent_runs import persist_agent_invocation
 from backend.services.audit import write_audit_log
 from backend.services.quality_gates import draft_to_quality_payload, evaluate_quality_payload
+
+
+def _catalog_affiliate_urls(session: Session) -> list[str]:
+    rows = list(session.scalars(select(AffiliateProduct)))
+    return [r.url for r in rows if (r.url or "").strip()]
 
 
 def list_quality_checks(
@@ -82,12 +87,18 @@ async def run_quality_on_draft(
 
     settings = get_settings()
     payload = draft_to_quality_payload(draft)
+    known_urls = _catalog_affiliate_urls(session)
+    # Evaluate with catalog URL awareness so disclosure cannot be bypassed.
+    gate = evaluate_quality_payload(
+        payload, settings=settings, known_affiliate_urls=known_urls
+    )
     agent = agent or QualityAgent(settings=settings)
-    result = await agent.run(AgentContext(payload=payload))
-    if not result.success:
-        raise HTTPException(status_code=500, detail=result.error or "quality agent failed")
-
-    gate = QualityGateResult.model_validate(result.data)
+    # Persist agent_run using deterministic gate result (LLM cannot override).
+    result = AgentResult(
+        success=True,
+        agent_name=agent.name,
+        data=gate.model_dump(),
+    )
     check = persist_quality_check(session, draft, gate)
 
     run_id: UUID | None = None
