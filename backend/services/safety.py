@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.config import Settings, get_settings
 from backend.models import SystemSetting
 from backend.services.audit import write_audit_log
+from backend.services.budget import get_budget_state
 
 KILL_SWITCH_SETTING_KEY = "kill_switch"
 
@@ -58,6 +59,7 @@ def safety_snapshot(
 ) -> dict[str, Any]:
     settings = settings or get_settings()
     kill = is_kill_switch_active(session, settings)
+    budget = get_budget_state(session, settings)
     return {
         "auto_publish_enabled": settings.auto_publish_enabled,
         "kill_switch_env": settings.kill_switch,
@@ -71,6 +73,8 @@ def safety_snapshot(
         "x_monetization_eligibility": settings.x_monetization_eligibility,
         "affiliate_network_configured": settings.affiliate_network_configured(),
         "digital_storefront_configured": settings.digital_storefront_configured(),
+        "ai_budget_exceeded": bool(budget.get("exceeded")),
+        "ai_work_allowed": bool(budget.get("ai_work_allowed")),
     }
 
 
