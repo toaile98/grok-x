@@ -12,7 +12,11 @@ from backend.services import content as content_service
 from backend.services import quality as quality_service
 from backend.services import queue as queue_service
 from backend.workers.celery_app import celery_app, heartbeat
-from backend.workers.tasks import process_publish_queue_item, scheduler_tick
+from backend.workers.tasks import (
+    process_publish_queue_item,
+    research_to_draft_tick,
+    scheduler_tick,
+)
 
 
 GOOD_BODY = (
@@ -70,8 +74,25 @@ async def test_scheduler_tick_task_refuses_dispatch(
     # Task object is importable and bound to celery app.
     assert process_publish_queue_item.name == "grok_x.process_publish_queue_item"
     assert scheduler_tick.name == "grok_x.scheduler_tick"
+    assert research_to_draft_tick.name == "grok_x.research_to_draft_tick"
     assert "publishing-queue-tick" in celery_app.conf.beat_schedule
+    assert "research-to-draft-tick" in celery_app.conf.beat_schedule
+    draft_entry = celery_app.conf.beat_schedule["research-to-draft-tick"]
+    assert draft_entry["task"] == "grok_x.research_to_draft_tick"
+    assert float(draft_entry["schedule"]) >= 60.0
 
     settings = Settings(_env_file=None)
     assert settings.publishing_allowed() is False
+    assert settings.draft_schedule_enabled is True
+    assert settings.draft_schedule_interval_seconds == 900
     get_settings.cache_clear()
+
+
+def test_research_to_draft_task_registered(eager_celery):
+    """Beat schedule + task name wiring for offline draft generation."""
+    assert research_to_draft_tick.name == "grok_x.research_to_draft_tick"
+    assert "research-to-draft-tick" in celery_app.conf.beat_schedule
+    assert (
+        celery_app.conf.beat_schedule["research-to-draft-tick"]["task"]
+        == "grok_x.research_to_draft_tick"
+    )
