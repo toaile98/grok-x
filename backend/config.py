@@ -1,0 +1,56 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime settings. Safety flags default to disabled publish modes."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: str = Field(default="development", alias="APP_ENV")
+    app_name: str = Field(default="grok-x", alias="APP_NAME")
+    log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+
+    database_url: str = Field(
+        default="postgresql+psycopg://grokx:grokx@localhost:5432/grokx",
+        alias="DATABASE_URL",
+    )
+    redis_url: str = Field(default="redis://localhost:6379/0", alias="REDIS_URL")
+
+    xai_api_key: str = Field(default="", alias="XAI_API_KEY")
+    xai_model: str = Field(default="grok-3", alias="XAI_MODEL")
+    xai_base_url: str = Field(default="https://api.x.ai/v1", alias="XAI_BASE_URL")
+    xai_timeout_seconds: int = Field(default=60, alias="XAI_TIMEOUT_SECONDS")
+
+    x_client_id: str = Field(default="", alias="X_CLIENT_ID")
+    x_client_secret: str = Field(default="", alias="X_CLIENT_SECRET")
+    x_access_token: str = Field(default="", alias="X_ACCESS_TOKEN")
+    x_refresh_token: str = Field(default="", alias="X_REFRESH_TOKEN")
+    x_account_id: str = Field(default="", alias="X_ACCOUNT_ID")
+
+    daily_post_limit: int = Field(default=4, alias="DAILY_POST_LIMIT")
+    daily_ai_budget_usd: float = Field(default=5.0, alias="DAILY_AI_BUDGET_USD")
+    quality_score_min: int = Field(default=85, alias="QUALITY_SCORE_MIN")
+
+    # Safety: publishing stays off until explicitly enabled later.
+    auto_publish_enabled: bool = Field(default=False, alias="AUTO_PUBLISH_ENABLED")
+    affiliate_enabled: bool = Field(default=False, alias="AFFILIATE_ENABLED")
+    kill_switch: bool = Field(default=False, alias="KILL_SWITCH")
+
+    def publishing_allowed(self) -> bool:
+        """Return True only when auto-publish is on and kill switch is off."""
+        return self.auto_publish_enabled and not self.kill_switch
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Cached settings singleton for FastAPI dependency injection."""
+    return Settings()

@@ -1,0 +1,29 @@
+# Phase 1 scaffold — pinned for reproducible installs
+fastapi==0.115.14
+uvicorn[standard]==0.34.3
+pydantic==2.11.7
+pydantic-settings==2.9.1
+python-dotenv==1.1.0
+httpx==0.28.1
+
+# Orchestration (skeleton imports only in Phase 1)
+# langgraph 0.3.34 pairs with langchain-core 0.3.x; newer 0.4+/1.x need matching core
+langgraph==0.3.34
+langchain==0.3.26
+langchain-core==0.3.66
+
+
+# Persistence
+SQLAlchemy==2.0.41
+psycopg[binary]==3.2.9
+alembic==1.16.2
+greenlet==3.2.3
+
+# Queue / workers (stub worker process in Phase 1)
+redis==5.2.1
+celery==5.5.3
+apscheduler==3.11.0
+
+# Tests
+pytest==8.4.1
+pytest-asyncio==0.26.0
