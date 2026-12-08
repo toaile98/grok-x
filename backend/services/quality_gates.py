@@ -13,6 +13,7 @@ from backend.services.disclosure import (
     extract_urls,
     url_scheme_ok,
 )
+from backend.services.topics import SUPPORTED_LANGUAGES
 
 MAX_TWEET_CHARS = 280
 
@@ -104,21 +105,21 @@ def evaluate_quality_payload(
     )
     if not nonempty:
         issues.append("empty body")
-        required.append("Provide non-empty English post body")
+        required.append("Provide non-empty post body")
 
-    # 2) Language
-    lang_ok = language == "en"
+    # 2) Language (Vietnamese or English)
+    lang_ok = language in SUPPORTED_LANGUAGES
     checks.append(
         GateCheckResult(
-            name="language_english",
+            name="language_supported",
             passed=lang_ok,
             mandatory=True,
             detail=f"language={language}",
         )
     )
     if not lang_ok:
-        issues.append("language must be English (en)")
-        required.append("Set language to en")
+        issues.append("language must be Vietnamese (vi) or English (en)")
+        required.append("Set language to vi or en")
 
     # 3) Character limits
     oversize = False
@@ -243,6 +244,21 @@ def evaluate_quality_payload(
             weight=10,
         )
     )
+
+    # Soft: truncated ellipsis endings look unfinished / mid-CTA cuts
+    truncated = body.endswith("…") or body.endswith("...")
+    checks.append(
+        GateCheckResult(
+            name="complete_ending",
+            passed=not truncated,
+            mandatory=False,
+            detail="ends with ellipsis" if truncated else "complete ending",
+            weight=5,
+        )
+    )
+    if truncated:
+        score -= 5
+        issues.append("body ends with ellipsis; prefer a complete CTA")
 
     mandatory_failed = [c for c in checks if c.mandatory and not c.passed]
     for _failed in mandatory_failed:

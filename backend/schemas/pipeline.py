@@ -13,6 +13,10 @@ from backend.schemas.research import ResearchItemRead
 
 class PipelineRequest(BaseModel):
     topic: str = Field(..., min_length=2, max_length=512)
+    language: str | None = Field(
+        default=None,
+        description="Optional draft language (vi|en). Defaults from topic config or en.",
+    )
     persist: bool = True
     force_duplicate: bool = False
 

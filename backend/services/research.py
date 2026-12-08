@@ -88,6 +88,7 @@ async def run_research(
     session: Session,
     topic: str,
     *,
+    language: str | None = None,
     persist: bool = True,
     agent: ResearchAgent | None = None,
     estimated_cost_usd: float = 0.01,
@@ -99,7 +100,10 @@ async def run_research(
         raise ValueError(budget_reason)
 
     agent = agent or ResearchAgent()
-    context = AgentContext(payload={"topic": topic})
+    payload: dict[str, Any] = {"topic": topic}
+    if language:
+        payload["language"] = language
+    context = AgentContext(payload=payload)
     result = await agent.run(context)
     if not result.success:
         run = None
@@ -107,7 +111,7 @@ async def run_research(
             run = persist_agent_invocation(
                 session,
                 agent_name=agent.name,
-                input_payload={"topic": topic},
+                input_payload=payload,
                 result=result,
                 agent_type=agent.agent_type,
             )
@@ -125,7 +129,7 @@ async def run_research(
             persist_agent_invocation(
                 session,
                 agent_name=agent.name,
-                input_payload={"topic": topic},
+                input_payload=payload,
                 result=result,
                 agent_type=agent.agent_type,
             )
@@ -137,7 +141,7 @@ async def run_research(
         run = persist_agent_invocation(
             session,
             agent_name=agent.name,
-            input_payload={"topic": topic},
+            input_payload=payload,
             result=result,
             agent_type=agent.agent_type,
         )

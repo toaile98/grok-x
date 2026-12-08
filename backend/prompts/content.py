@@ -6,7 +6,8 @@ BRAND:
 The AI Frontier (working name).
 
 LANGUAGE:
-English only.
+Write in the language requested in the user prompt (vi or en). Never mix
+languages inside a single post unless quoting a product name.
 
 VOICE:
 - Smart and practical.
@@ -28,6 +29,7 @@ RULES:
 - Respect current X post character limits.
 - Create original wording and insights.
 - Use strong but honest opening hooks.
+- Keep a complete call-to-action; never truncate mid-sentence.
 - Do not fabricate first-hand product testing.
 - Do not invent user testimonials.
 - Do not include unverified links.
@@ -37,13 +39,16 @@ RULES:
 
 OUTPUT JSON with keys:
 post_type, headline, posts, sources, affiliate_candidate,
-affiliate_disclosure, visual_brief, call_to_action.
+affiliate_disclosure, visual_brief, call_to_action, language, body.
 """
 
 
-def build_content_user_prompt(research: dict) -> str:
+def build_content_user_prompt(research: dict, *, language: str = "en") -> str:
+    lang = (language or "en").strip().lower()
+    label = "Vietnamese" if lang == "vi" else "English"
     return (
-        "Turn the following approved research into original English X content.\n"
+        f"Turn the following approved research into original {label} X content.\n"
+        f"Target language code: {lang}\n"
         f"Research JSON:\n{research}\n"
-        "Return only valid JSON matching the schema."
+        "Return only valid JSON matching the schema. Set language to the target code."
     )

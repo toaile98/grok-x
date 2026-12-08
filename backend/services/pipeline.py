@@ -17,6 +17,7 @@ async def run_research_to_draft(session: Session, request: PipelineRequest) -> P
     output, _research_result, research_run_id, item = await run_research(
         session,
         request.topic,
+        language=request.language,
         persist=request.persist,
     )
 

@@ -20,6 +20,7 @@ async def run_research(payload: ResearchRunRequest, db: Session = Depends(get_db
         _output, _result, _run_id, item = await research_service.run_research(
             db,
             payload.topic,
+            language=payload.language,
             persist=payload.persist,
         )
     except ValueError as exc:

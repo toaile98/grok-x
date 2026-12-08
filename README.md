@@ -52,6 +52,7 @@ tests/
 | `AFFILIATE_ENABLED` | `false` | Monetization tắt |
 | `DRAFT_SCHEDULE_ENABLED` | `true` | Celery beat chạy research→draft offline (không post X) |
 | `DRAFT_SCHEDULE_INTERVAL_SECONDS` | `900` | Khoảng cách tick draft (mặc định 15 phút) |
+| `DRAFT_DEFAULT_LANGUAGE` | _(empty)_ | Ép `vi`/`en` cho draft lịch; trống = xoay theo topic trong `backend/seed/ai_tech_topics.json` |
 | `MONETIZATION_ELIGIBILITY_STATUS` | `unverified` | VN eligibility — không giả định available |
 | `X_MONETIZATION_ELIGIBILITY` | `unverified` | Không claim X monetization |
 

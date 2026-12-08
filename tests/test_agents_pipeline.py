@@ -1,4 +1,4 @@
-"""Research + Content agents produce evidence-backed English drafts."""
+"""Research + Content agents produce evidence-backed bilingual drafts."""
 
 import pytest
 
@@ -22,8 +22,12 @@ async def test_research_agent_includes_sources() -> None:
 
 @pytest.mark.asyncio
 async def test_content_agent_english_draft() -> None:
-    research = await ResearchAgent().run(AgentContext(payload={"topic": "LangGraph workflows"}))
-    result = await ContentAgent().run(AgentContext(payload=research.data))
+    research = await ResearchAgent().run(
+        AgentContext(payload={"topic": "LangGraph workflows", "language": "en"})
+    )
+    result = await ContentAgent().run(
+        AgentContext(payload={**research.data, "language": "en"})
+    )
     assert result.success
     output = ContentAgentOutput.model_validate(result.data)
     assert output.language == "en"
@@ -36,7 +40,7 @@ async def test_content_agent_english_draft() -> None:
 async def test_stub_pipeline_never_publishes() -> None:
     state = await run_stub_pipeline("automation safety")
     assert state["research"]["sources"]
-    assert state["draft"]["language"] == "en"
+    assert state["draft"]["language"] in {"en", "vi"}
     assert "decision" in state["quality"]
     assert state["publish"]["published"] is False
     assert state["publish"].get("refused") is True

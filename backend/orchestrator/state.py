@@ -7,6 +7,7 @@ from typing import Any, TypedDict
 
 class WorkflowState(TypedDict, total=False):
     topic: str
+    language: str
     research: dict[str, Any]
     draft: dict[str, Any]
     quality: dict[str, Any]
