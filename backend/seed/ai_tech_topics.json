@@ -1,0 +1,935 @@
+{
+  "niche": "AI/tech",
+  "version": 1,
+  "default_language_rotation": ["vi", "en"],
+  "topics": [
+    {
+      "id": "rag-vs-fine-tuning",
+      "pillar": "AI Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "When RAG beats fine-tuning for product Q&A",
+        "angle": "Decision guide for product teams choosing retrieval over model retrain",
+        "hook": "Most product Q&A bots do not need a fine-tune.",
+        "insight": "Start with RAG over your docs and tickets; fine-tune only when tone or format must be baked into the model.",
+        "cta": "Are you stuck on retrieval quality or model style?",
+        "why_it_matters": "Choosing the wrong path burns weeks and still leaves answers stale.",
+        "facts": [
+          "RAG keeps answers tied to current documents.",
+          "Fine-tuning changes style and format more than live knowledge."
+        ]
+      },
+      "vi": {
+        "title": "Khi nào RAG tốt hơn fine-tune cho hỏi đáp sản phẩm",
+        "angle": "Hướng dẫn chọn retrieval thay vì huấn luyện lại model",
+        "hook": "Hầu hết bot hỏi đáp sản phẩm không cần fine-tune.",
+        "insight": "Bắt đầu với RAG trên docs và ticket; chỉ fine-tune khi cần đóng dấu giọng văn hoặc format vào model.",
+        "cta": "Bạn đang kẹt ở chất lượng retrieval hay phong cách model?",
+        "why_it_matters": "Chọn sai hướng sẽ tốn tuần và câu trả lời vẫn lỗi thời.",
+        "facts": [
+          "RAG gắn câu trả lời với tài liệu hiện tại.",
+          "Fine-tune đổi phong cách/format nhiều hơn kiến thức sống."
+        ]
+      }
+    },
+    {
+      "id": "eval-harness-agents",
+      "pillar": "AI Agents",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Ship an eval harness before your next agent feature",
+        "angle": "Offline evals catch silent agent regressions",
+        "hook": "If your agent has no eval harness, every prompt tweak is a coin flip.",
+        "insight": "Freeze 20–50 golden tasks with expected tool calls and answers, then score every change before merge.",
+        "cta": "How many golden tasks do you re-run on each agent change?",
+        "why_it_matters": "Agent regressions often look like flaky UX, not unit-test failures.",
+        "facts": [
+          "Golden-task suites catch tool-routing and hallucination slips.",
+          "Eval gates belong in CI, not only in notebooks."
+        ]
+      },
+      "vi": {
+        "title": "Làm harness đánh giá trước khi thêm tính năng agent",
+        "angle": "Eval offline bắt regression thầm lặng của agent",
+        "hook": "Agent không có harness đánh giá thì mỗi lần sửa prompt như tung đồng xu.",
+        "insight": "Chốt 20–50 golden task kèm tool call và đáp án kỳ vọng, rồi chấm điểm mọi thay đổi trước khi merge.",
+        "cta": "Bạn chạy lại bao nhiêu golden task mỗi lần đổi agent?",
+        "why_it_matters": "Regression agent thường giống UX lỗi thất thường, không phải unit test đỏ.",
+        "facts": [
+          "Bộ golden task bắt lỗi định tuyến tool và ảo giác.",
+          "Cổng eval nên nằm trong CI, không chỉ notebook."
+        ]
+      }
+    },
+    {
+      "id": "prompt-caching-cost",
+      "pillar": "AI Business",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Prompt caching as a product cost lever",
+        "angle": "Reuse stable system context to cut token spend",
+        "hook": "Your biggest LLM bill is often the same system prompt pasted every turn.",
+        "insight": "Cache stable instructions and tool schemas; keep only user state in the hot path.",
+        "cta": "Which part of your prompt never changes across sessions?",
+        "why_it_matters": "Token waste compounds silently as traffic grows.",
+        "facts": [
+          "Stable prefixes are the best caching candidates.",
+          "Measure cost per successful task, not just tokens."
+        ]
+      },
+      "vi": {
+        "title": "Prompt caching như đòn bẩy chi phí sản phẩm",
+        "angle": "Tái sử dụng system context ổn định để giảm token",
+        "hook": "Hóa đơn LLM lớn nhất thường đến từ system prompt dán lại mỗi lượt.",
+        "insight": "Cache hướng dẫn và schema tool ổn định; chỉ để state người dùng trên đường nóng.",
+        "cta": "Phần nào trong prompt của bạn gần như không đổi giữa các phiên?",
+        "why_it_matters": "Lãng phí token tích lũy thầm khi traffic tăng.",
+        "facts": [
+          "Prefix ổn định là ứng viên cache tốt nhất.",
+          "Đo chi phí theo task thành công, không chỉ theo token."
+        ]
+      }
+    },
+    {
+      "id": "tool-calling-guardrails",
+      "pillar": "AI Agents",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Guardrails for tool-calling agents",
+        "angle": "Allow-lists beat hope as a safety strategy",
+        "hook": "A tool-calling agent without an allow-list is a remote shell with manners.",
+        "insight": "Scope tools tightly, validate arguments, and require human confirm for irreversible actions.",
+        "cta": "Which irreversible actions still need a human click in your agent?",
+        "why_it_matters": "Most agent incidents start as over-permissive tools, not clever prompts.",
+        "facts": [
+          "Argument schema validation blocks many bad tool calls.",
+          "Confirm steps belong on deletes, payments, and publishes."
+        ]
+      },
+      "vi": {
+        "title": "Lan can an toàn cho agent gọi tool",
+        "angle": "Allow-list tốt hơn hy vọng như chiến lược an toàn",
+        "hook": "Agent gọi tool không có allow-list giống remote shell biết lễ phép.",
+        "insight": "Thu hẹp tool, validate tham số, và bắt xác nhận người cho hành động không đảo ngược.",
+        "cta": "Hành động nào trong agent của bạn vẫn cần người bấm xác nhận?",
+        "why_it_matters": "Sự cố agent thường bắt đầu từ tool quá rộng, không phải prompt hay.",
+        "facts": [
+          "Validate schema tham số chặn nhiều lời gọi tool xấu.",
+          "Bước xác nhận cần có với xóa, thanh toán, và đăng bài."
+        ]
+      }
+    },
+    {
+      "id": "structured-outputs-apis",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Prefer structured outputs over free-form JSON hopes",
+        "angle": "Schema-constrained generation for reliable pipelines",
+        "hook": "If your pipeline parses free-form model JSON, you already own a flaky parser.",
+        "insight": "Use schema-constrained outputs or tool arguments so downstream code gets typed fields.",
+        "cta": "Where do you still regex-parse model replies?",
+        "why_it_matters": "Brittle parsing is a top cause of silent production failures.",
+        "facts": [
+          "Constrained decoding reduces invalid JSON rates.",
+          "Treat model output as untrusted input until validated."
+        ]
+      },
+      "vi": {
+        "title": "Ưu tiên structured output hơn hy vọng JSON tự do",
+        "angle": "Sinh theo schema để pipeline ổn định",
+        "hook": "Nếu pipeline parse JSON tự do từ model, bạn đã sở hữu một parser dễ gãy.",
+        "insight": "Dùng output theo schema hoặc tham số tool để code phía sau nhận field có kiểu.",
+        "cta": "Chỗ nào bạn vẫn regex-parse câu trả lời model?",
+        "why_it_matters": "Parse mong manh là nguyên nhân hàng đầu của lỗi production thầm lặng.",
+        "facts": [
+          "Constrained decoding giảm tỷ lệ JSON lỗi.",
+          "Coi output model là input chưa tin cậy cho đến khi validate."
+        ]
+      }
+    },
+    {
+      "id": "sme-ai-automation",
+      "pillar": "AI Business",
+      "languages": ["vi", "en"],
+      "en": {
+        "title": "AI automation that SMEs can actually run",
+        "angle": "Start with one painful workflow, not a platform rewrite",
+        "hook": "SMEs do not need an AI platform. They need one boring workflow fixed.",
+        "insight": "Automate intake, summarization, or follow-ups first; measure hours saved before adding agents.",
+        "cta": "Which weekly task still eats two hours of copy-paste?",
+        "why_it_matters": "Overbuilt stacks die; single wins create budget for the next step.",
+        "facts": [
+          "Hours saved beat vanity demo metrics.",
+          "Human review stays until error cost is low."
+        ]
+      },
+      "vi": {
+        "title": "Tự động hóa AI mà SME thật sự chạy được",
+        "angle": "Bắt đầu từ một quy trình đau, không phải viết lại cả nền tảng",
+        "hook": "SME không cần nền tảng AI. Họ cần sửa một quy trình nhàm chán.",
+        "insight": "Tự động hóa tiếp nhận, tóm tắt hoặc follow-up trước; đo giờ tiết kiệm trước khi thêm agent.",
+        "cta": "Việc tuần nào vẫn nuốt hai giờ copy-paste của bạn?",
+        "why_it_matters": "Stack quá đồ sộ chết sớm; một thắng lợi nhỏ tạo ngân sách cho bước sau.",
+        "facts": [
+          "Giờ tiết kiệm quan trọng hơn metric demo đẹp.",
+          "Người vẫn review đến khi chi phí lỗi đủ thấp."
+        ]
+      }
+    },
+    {
+      "id": "grok-api-rate-limits",
+      "pillar": "AI Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Design for Grok / xAI rate limits early",
+        "angle": "Backoff and queues beat naive retry loops",
+        "hook": "Live model calls fail in production the first busy hour if you skip queues.",
+        "insight": "Put retries behind exponential backoff, idempotency keys, and a kill switch for spend spikes.",
+        "cta": "Do you have a kill switch for runaway model spend?",
+        "why_it_matters": "Rate limits and cost spikes arrive together under load.",
+        "facts": [
+          "Idempotent jobs survive retries safely.",
+          "Budget caps belong next to the client, not only finance dashboards."
+        ]
+      },
+      "vi": {
+        "title": "Thiết kế sớm cho rate limit Grok / xAI",
+        "angle": "Backoff và hàng đợi tốt hơn vòng retry ngây thơ",
+        "hook": "Gọi model trực tiếp sẽ gãy trong giờ cao điểm đầu tiên nếu bạn bỏ qua hàng đợi.",
+        "insight": "Đặt retry sau exponential backoff, khóa idempotent, và kill switch khi chi phí tăng đột biến.",
+        "cta": "Bạn đã có kill switch cho chi tiêu model chạy mất kiểm soát chưa?",
+        "why_it_matters": "Rate limit và chi phí tăng vọt thường đến cùng lúc khi tải cao.",
+        "facts": [
+          "Job idempotent chịu retry an toàn.",
+          "Trần ngân sách nên nằm cạnh client, không chỉ dashboard tài chính."
+        ]
+      }
+    },
+    {
+      "id": "langgraph-checkpoints",
+      "pillar": "AI Agents",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Checkpoints make LangGraph workflows restartable",
+        "angle": "Persist graph state so long jobs survive crashes",
+        "hook": "A multi-step agent without checkpoints restarts from scratch on every crash.",
+        "insight": "Persist node state and human-in-the-loop decisions so failed runs resume cleanly.",
+        "cta": "Can your longest workflow resume after a worker restart?",
+        "why_it_matters": "Long agent runs are operational systems, not one-shot prompts.",
+        "facts": [
+          "Checkpointed graphs reduce wasted model spend.",
+          "Human approvals should be stored as durable state."
+        ]
+      },
+      "vi": {
+        "title": "Checkpoint giúp workflow LangGraph chạy lại được",
+        "angle": "Lưu state graph để job dài sống sót sau crash",
+        "hook": "Agent nhiều bước không có checkpoint phải chạy lại từ đầu mỗi lần crash.",
+        "insight": "Lưu state node và quyết định human-in-the-loop để run lỗi resume sạch.",
+        "cta": "Workflow dài nhất của bạn resume được sau khi worker restart không?",
+        "why_it_matters": "Agent chạy dài là hệ thống vận hành, không phải prompt một phát.",
+        "facts": [
+          "Graph có checkpoint giảm lãng phí chi phí model.",
+          "Phê duyệt của người nên được lưu như state bền."
+        ]
+      }
+    },
+    {
+      "id": "vector-db-hygiene",
+      "pillar": "AI Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Vector DB hygiene beats bigger embeddings",
+        "angle": "Chunking and metadata filter quality more than model size",
+        "hook": "A bigger embedding model will not fix polluted chunks.",
+        "insight": "Audit chunk size, overlap, and metadata filters before you swap embedding vendors.",
+        "cta": "When did you last sample retrieval hits by hand?",
+        "why_it_matters": "Garbage chunks produce confident wrong answers.",
+        "facts": [
+          "Metadata filters often beat raw similarity alone.",
+          "Manual sampling still catches retrieval bugs fastest."
+        ]
+      },
+      "vi": {
+        "title": "Vệ sinh vector DB quan trọng hơn embedding to hơn",
+        "angle": "Chunking và metadata lọc tốt hơn việc đổi model lớn",
+        "hook": "Embedding lớn hơn không cứu được chunk bẩn.",
+        "insight": "Kiểm tra kích thước chunk, overlap và bộ lọc metadata trước khi đổi nhà cung cấp embedding.",
+        "cta": "Lần cuối bạn tự xem mẫu kết quả retrieval là khi nào?",
+        "why_it_matters": "Chunk rác tạo câu trả lời sai nhưng rất tự tin.",
+        "facts": [
+          "Lọc metadata thường thắng similarity thô.",
+          "Xem mẫu thủ công vẫn bắt lỗi retrieval nhanh nhất."
+        ]
+      }
+    },
+    {
+      "id": "ai-code-review-bots",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "AI code review bots need scoped prompts",
+        "angle": "Narrow review focus reduces noisy PR comments",
+        "hook": "Unscoped AI reviewers comment on style while missing the bug in auth.",
+        "insight": "Ask the bot for security, correctness, and missing tests first; defer nits to linters.",
+        "cta": "What are the top three risks you want your review bot to catch?",
+        "why_it_matters": "Noisy bots train teams to ignore useful warnings.",
+        "facts": [
+          "Linters own formatting; models own intent risks.",
+          "Scoped checklists raise signal-to-noise."
+        ]
+      },
+      "vi": {
+        "title": "Bot review code AI cần prompt có phạm vi",
+        "angle": "Thu hẹp trọng tâm review giảm comment PR ồn",
+        "hook": "Bot review không phạm vi hay soi style trong khi bỏ sót lỗi auth.",
+        "insight": "Ưu tiên bảo mật, đúng logic và thiếu test; để linter xử lý nit nhỏ.",
+        "cta": "Ba rủi ro hàng đầu bạn muốn bot review bắt là gì?",
+        "why_it_matters": "Bot ồn làm team quen với việc bỏ qua cảnh báo hữu ích.",
+        "facts": [
+          "Linter lo format; model lo rủi ro ý định.",
+          "Checklist có phạm vi tăng tín hiệu hữu ích."
+        ]
+      }
+    },
+    {
+      "id": "offline-first-ai-products",
+      "pillar": "AI Business",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Offline-first paths for AI products",
+        "angle": "Stub generators and dry-runs keep shipping when APIs are down",
+        "hook": "If your demo dies without an API key, you do not have a product path yet.",
+        "insight": "Ship deterministic offline stubs for research and drafts, then swap in live models behind a flag.",
+        "cta": "Can a teammate demo your pipeline with live calls off?",
+        "why_it_matters": "Local-first builds survive credential gaps and still prove UX.",
+        "facts": [
+          "Feature flags separate stub quality from live model quality.",
+          "Offline paths are also your cheapest eval fixtures."
+        ]
+      },
+      "vi": {
+        "title": "Lối offline-first cho sản phẩm AI",
+        "angle": "Generator stub và dry-run vẫn ship khi API tắt",
+        "hook": "Nếu demo chết khi thiếu API key, bạn chưa có đường sản phẩm.",
+        "insight": "Ship stub offline xác định cho research và draft, rồi gắn model sống sau feature flag.",
+        "cta": "Đồng đội có demo được pipeline khi tắt live call không?",
+        "why_it_matters": "Xây local-first sống sót khi thiếu credential và vẫn chứng minh UX.",
+        "facts": [
+          "Feature flag tách chất lượng stub khỏi model sống.",
+          "Đường offline cũng là fixture eval rẻ nhất."
+        ]
+      }
+    },
+    {
+      "id": "hallucination-citations",
+      "pillar": "AI News",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Citations reduce, not eliminate, hallucinations",
+        "angle": "Require primary sources for factual claims in posts",
+        "hook": "A confident model with a wrong citation is worse than no citation.",
+        "insight": "Prefer primary docs and official blogs; reject invented metrics even if they sound precise.",
+        "cta": "What is your rule when a claim has no primary URL?",
+        "why_it_matters": "Trust compounds slower than virality and collapses faster.",
+        "facts": [
+          "Primary sources beat secondary roundups for product claims.",
+          "No-metric policy is safer than fabricated precision."
+        ]
+      },
+      "vi": {
+        "title": "Trích dẫn giảm, không xóa hết, ảo giác",
+        "angle": "Bắt buộc nguồn gốc cho claim thực tế trong bài",
+        "hook": "Model tự tin kèm citation sai còn tệ hơn không citation.",
+        "insight": "Ưu tiên docs gốc và blog chính thức; từ chối metric bịa dù nghe chính xác.",
+        "cta": "Quy tắc của bạn khi claim không có URL nguồn gốc là gì?",
+        "why_it_matters": "Niềm tin tích chậm hơn viral và sụp nhanh hơn.",
+        "facts": [
+          "Nguồn gốc thắng bài tổng hợp thứ cấp cho claim sản phẩm.",
+          "Chính sách không metric an toàn hơn độ chính xác giả."
+        ]
+      }
+    },
+    {
+      "id": "celery-beat-ai-jobs",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Celery beat for AI draft jobs, not publishes",
+        "angle": "Separate scheduled drafting from publish gates",
+        "hook": "Scheduled AI jobs should create drafts, not surprise posts.",
+        "insight": "Keep beat on research→draft; require AUTO_PUBLISH and kill-switch checks before any X post.",
+        "cta": "Is drafting scheduled separately from publishing in your stack?",
+        "why_it_matters": "Coupling schedule to publish is how accidental posts happen.",
+        "facts": [
+          "Draft ticks can run while auto-publish stays false.",
+          "Kill switches must gate workers, not only the UI."
+        ]
+      },
+      "vi": {
+        "title": "Celery beat cho job draft AI, không phải đăng bài",
+        "angle": "Tách lịch tạo draft khỏi cổng publish",
+        "hook": "Job AI theo lịch nên tạo draft, không đăng bài bất ngờ.",
+        "insight": "Giữ beat ở research→draft; bắt AUTO_PUBLISH và kill switch trước mọi bài X.",
+        "cta": "Stack của bạn đã tách lịch draft khỏi publish chưa?",
+        "why_it_matters": "Ghép lịch với publish là cách bài đăng nhầm ra đời.",
+        "facts": [
+          "Tick draft vẫn chạy khi auto-publish = false.",
+          "Kill switch phải chặn worker, không chỉ UI."
+        ]
+      }
+    },
+    {
+      "id": "postgres-for-agent-memory",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Postgres as durable agent memory",
+        "angle": "Prefer relational audit trails over opaque blob stores",
+        "hook": "If you cannot query why an agent decided something, you cannot debug it.",
+        "insight": "Store runs, drafts, and quality decisions in Postgres with clear statuses and hashes.",
+        "cta": "Can you answer which draft failed quality last week in one query?",
+        "why_it_matters": "Opaque memory makes compliance and incident response guesswork.",
+        "facts": [
+          "Content hashes enable duplicate detection.",
+          "Audit logs belong beside agent outputs."
+        ]
+      },
+      "vi": {
+        "title": "Postgres như bộ nhớ bền cho agent",
+        "angle": "Ưu tiên audit quan hệ hơn kho blob mờ",
+        "hook": "Nếu không query được vì sao agent quyết định, bạn không debug được.",
+        "insight": "Lưu run, draft và quyết định chất lượng trong Postgres với status và hash rõ.",
+        "cta": "Bạn trả lời được draft nào fail chất lượng tuần trước chỉ bằng một query không?",
+        "why_it_matters": "Bộ nhớ mờ biến compliance và xử lý sự cố thành đoán mò.",
+        "facts": [
+          "Hash nội dung hỗ trợ phát hiện trùng.",
+          "Audit log nên nằm cạnh output của agent."
+        ]
+      }
+    },
+    {
+      "id": "redis-queues-ai",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Redis queues for AI work isolation",
+        "angle": "Separate publish jobs from research spend",
+        "hook": "Mixing research spend and publish jobs on one queue invites cascading delays.",
+        "insight": "Isolate AI-heavy tasks, set budgets, and fail closed when spend or kill-switch trips.",
+        "cta": "Do AI jobs share a queue with user-facing publishes?",
+        "why_it_matters": "Queue coupling turns model latency into product outages.",
+        "facts": [
+          "Budget checks belong before enqueue or before run.",
+          "Fail-closed is safer than silent backlog growth."
+        ]
+      },
+      "vi": {
+        "title": "Hàng đợi Redis để tách việc AI",
+        "angle": "Tách job publish khỏi chi tiêu research",
+        "hook": "Trộn chi tiêu research và job publish trên một queue dễ gây trễ dây chuyền.",
+        "insight": "Tách task nặng AI, đặt ngân sách, và fail đóng khi vượt chi hoặc bật kill switch.",
+        "cta": "Job AI của bạn có chung queue với publish hướng người dùng không?",
+        "why_it_matters": "Ghép queue biến độ trễ model thành sự cố sản phẩm.",
+        "facts": [
+          "Kiểm ngân sách nên trước enqueue hoặc trước khi chạy.",
+          "Fail đóng an toàn hơn backlog phình thầm."
+        ]
+      }
+    },
+    {
+      "id": "ai-content-280",
+      "pillar": "AI Business",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Writing AI tips that fit 280 characters",
+        "angle": "Hook + one insight + full CTA, never mid-sentence cuts",
+        "hook": "A truncated CTA is worse than a shorter insight.",
+        "insight": "Budget characters for a complete question at the end; trim the middle first.",
+        "cta": "Do you trim middle copy before you chop the ask?",
+        "why_it_matters": "Broken endings look spammy and kill replies.",
+        "facts": [
+          "Keep CTA intact under the platform limit.",
+          "Regenerate shorter rather than ellipsis mid-word."
+        ]
+      },
+      "vi": {
+        "title": "Viết tip AI vừa 280 ký tự",
+        "angle": "Hook + một insight + CTA đủ câu, không cắt giữa câu",
+        "hook": "CTA bị cắt còn tệ hơn một insight ngắn hơn.",
+        "insight": "Dành chỗ cho câu hỏi trọn vẹn ở cuối; cắt phần giữa trước.",
+        "cta": "Bạn đã cắt phần giữa trước khi chặt câu hỏi chưa?",
+        "why_it_matters": "Kết thúc gãy trông như spam và giết reply.",
+        "facts": [
+          "Giữ CTA nguyên dưới giới hạn nền tảng.",
+          "Viết lại ngắn hơn thay vì dấu ba chấm giữa từ."
+        ]
+      }
+    },
+    {
+      "id": "multi-agent-handoffs",
+      "pillar": "AI Agents",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Clean handoffs between research and content agents",
+        "angle": "Typed payloads beat loose chat transcripts",
+        "hook": "Agents fail at the seams when research dumps prose into content.",
+        "insight": "Pass structured topic, sources, angle, and language; keep free text in summary fields only.",
+        "cta": "Is your research→content boundary a schema or a paste?",
+        "why_it_matters": "Schema handoffs make quality gates and dedupe possible.",
+        "facts": [
+          "Typed fields enable language-aware gates.",
+          "Sources must travel with the draft metadata."
+        ]
+      },
+      "vi": {
+        "title": "Bàn giao sạch giữa agent research và content",
+        "angle": "Payload có kiểu thắng transcript chat lỏng",
+        "hook": "Agent gãy ở đường nối khi research đổ văn xuôi sang content.",
+        "insight": "Truyền topic, nguồn, góc nhìn và ngôn ngữ có cấu trúc; chỉ để văn tự do trong summary.",
+        "cta": "Ranh giới research→content của bạn là schema hay copy-paste?",
+        "why_it_matters": "Bàn giao theo schema mới làm được cổng chất lượng và dedupe.",
+        "facts": [
+          "Field có kiểu mở đường cho cổng theo ngôn ngữ.",
+          "Nguồn phải đi cùng metadata của draft."
+        ]
+      }
+    },
+    {
+      "id": "quality-gates-before-publish",
+      "pillar": "AI Business",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Quality gates before any publish path",
+        "angle": "Rules outside the LLM catch empty, oversize, and duplicate posts",
+        "hook": "Never let the same model grade its own publish readiness alone.",
+        "insight": "Run deterministic checks for language, length, sources, duplicates, and disclosure before queueing.",
+        "cta": "Which mandatory gate would stop your last draft from shipping?",
+        "why_it_matters": "LLM self-grades miss empty bodies and broken CTAs.",
+        "facts": [
+          "Mandatory gates should fail closed.",
+          "Duplicate similarity scans belong on recent drafts."
+        ]
+      },
+      "vi": {
+        "title": "Cổng chất lượng trước mọi đường publish",
+        "angle": "Luật ngoài LLM bắt bài trống, quá dài và trùng",
+        "hook": "Đừng để cùng một model tự chấm sẵn sàng đăng một mình.",
+        "insight": "Chạy kiểm tra xác định cho ngôn ngữ, độ dài, nguồn, trùng và disclosure trước khi xếp hàng.",
+        "cta": "Cổng bắt buộc nào sẽ chặn draft gần nhất của bạn?",
+        "why_it_matters": "Model tự chấm dễ bỏ sót body trống và CTA gãy.",
+        "facts": [
+          "Cổng bắt buộc nên fail đóng.",
+          "Quét trùng nên nhìn các draft gần đây."
+        ]
+      }
+    },
+    {
+      "id": "vn-ai-builders-audience",
+      "pillar": "AI Business",
+      "languages": ["vi", "en"],
+      "en": {
+        "title": "Writing for Vietnamese AI builders in English and Vietnamese",
+        "angle": "Bilingual topics without forcing one language forever",
+        "hook": "A Vietnam builder audience is not English-only by default.",
+        "insight": "Configure language per topic, rotate fairly, and keep the same quality bar in both languages.",
+        "cta": "Do you pick language per topic, or hardcode one for the whole feed?",
+        "why_it_matters": "Hardcoded English stubs miss the local audience.",
+        "facts": [
+          "Per-topic language config supports mixed feeds.",
+          "Quality gates must accept vi and en."
+        ]
+      },
+      "vi": {
+        "title": "Viết cho builder AI Việt Nam bằng cả Việt và Anh",
+        "angle": "Topic song ngữ, không khóa một ngôn ngữ mãi",
+        "hook": "Khán giả builder Việt Nam không mặc định chỉ đọc tiếng Anh.",
+        "insight": "Cấu hình ngôn ngữ theo topic, xoay vòng công bằng, và giữ cùng chuẩn chất lượng cho cả hai.",
+        "cta": "Bạn chọn ngôn ngữ theo topic, hay hardcode một ngôn ngữ cho cả feed?",
+        "why_it_matters": "Stub tiếng Anh cứng dễ lệch khán giả địa phương.",
+        "facts": [
+          "Cấu hình ngôn ngữ theo topic hỗ trợ feed hỗn hợp.",
+          "Cổng chất lượng phải chấp nhận cả vi và en."
+        ]
+      }
+    },
+    {
+      "id": "feature-flags-llm",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Feature flags around live LLM calls",
+        "angle": "XAI_LIVE_CALLS style switches for safe rollout",
+        "hook": "Shipping live model calls without a flag is a one-way door on day one.",
+        "insight": "Keep offline generators as the default; enable live calls only when keys and budgets are ready.",
+        "cta": "Is your live LLM path behind an explicit env flag?",
+        "why_it_matters": "Flags let you test pipelines without burning quota.",
+        "facts": [
+          "Default-off live calls protect local and CI environments.",
+          "Fallback to local generators when parsing fails."
+        ]
+      },
+      "vi": {
+        "title": "Feature flag quanh lời gọi LLM sống",
+        "angle": "Công tắc kiểu XAI_LIVE_CALLS để rollout an toàn",
+        "hook": "Bật gọi model sống không có flag là cánh cửa một chiều ngay ngày đầu.",
+        "insight": "Giữ generator offline làm mặc định; chỉ bật live call khi đã có key và ngân sách.",
+        "cta": "Đường LLM sống của bạn đã nằm sau env flag tường minh chưa?",
+        "why_it_matters": "Flag giúp test pipeline mà không đốt quota.",
+        "facts": [
+          "Live call mặc định tắt bảo vệ local và CI.",
+          "Fallback về generator local khi parse thất bại."
+        ]
+      }
+    },
+    {
+      "id": "dedupe-content-hashes",
+      "pillar": "AI Business",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Dedupe drafts with hashes and similarity",
+        "angle": "Exact hash plus recent similarity scan",
+        "hook": "Template twins with different timestamps still look like spam.",
+        "insight": "Hash normalized bodies and reject near-duplicates against the last hundred drafts.",
+        "cta": "How far back does your duplicate scan look?",
+        "why_it_matters": "Near-duplicate feeds destroy trust faster than silence.",
+        "facts": [
+          "Normalize whitespace before hashing.",
+          "Similarity thresholds belong in config."
+        ]
+      },
+      "vi": {
+        "title": "Dedupe draft bằng hash và độ tương đồng",
+        "angle": "Hash chính xác cộng quét tương đồng gần đây",
+        "hook": "Bản sao template khác timestamp vẫn trông như spam.",
+        "insight": "Hash body đã chuẩn hóa và từ chối gần trùng so với khoảng trăm draft gần nhất.",
+        "cta": "Quét trùng của bạn nhìn lại bao xa?",
+        "why_it_matters": "Feed gần trùng phá niềm tin nhanh hơn im lặng.",
+        "facts": [
+          "Chuẩn hóa khoảng trắng trước khi hash.",
+          "Ngưỡng tương đồng nên nằm trong config."
+        ]
+      }
+    },
+    {
+      "id": "observability-agent-runs",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Observe agent runs like any other job",
+        "angle": "Persist inputs, outputs, and costs per invocation",
+        "hook": "An agent without run history is a black box you cannot improve.",
+        "insight": "Log each research and content invocation with payloads, status, and estimated cost.",
+        "cta": "Can you open the last failed content run and see its input?",
+        "why_it_matters": "Without run history, hillclimbing is folklore.",
+        "facts": [
+          "Agent run records support audits and debugging.",
+          "Cost estimates help enforce daily budgets."
+        ]
+      },
+      "vi": {
+        "title": "Quan sát agent run như mọi job khác",
+        "angle": "Lưu input, output và chi phí mỗi lần gọi",
+        "hook": "Agent không có lịch sử run là hộp đen bạn không cải thiện được.",
+        "insight": "Ghi mỗi lần research và content với payload, status và chi phí ước tính.",
+        "cta": "Bạn mở được content run lỗi gần nhất và xem input không?",
+        "why_it_matters": "Không có lịch sử run thì cải thiện chỉ là truyền miệng.",
+        "facts": [
+          "Bản ghi agent run hỗ trợ audit và debug.",
+          "Ước tính chi phí giúp siết ngân sách ngày."
+        ]
+      }
+    },
+    {
+      "id": "human-in-loop-publish",
+      "pillar": "AI Business",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Human-in-the-loop publish for AI brands",
+        "angle": "Mark-as-published without live X until credentials exist",
+        "hook": "You can practice the publish workflow without calling the X API.",
+        "insight": "Copy drafts, post manually, then mark published locally while AUTO_PUBLISH stays false.",
+        "cta": "Is your team reviewing drafts before any automated post path?",
+        "why_it_matters": "Manual publish trains process before you flip the danger switch.",
+        "facts": [
+          "Mark-published can update local status without X.",
+          "AUTO_PUBLISH should stay false until readiness gates pass."
+        ]
+      },
+      "vi": {
+        "title": "Publish có người trong vòng lặp cho brand AI",
+        "angle": "Đánh dấu đã đăng không cần X sống khi chưa có credential",
+        "hook": "Bạn có thể luyện quy trình publish mà không gọi X API.",
+        "insight": "Copy draft, đăng tay, rồi đánh dấu đã đăng local trong khi AUTO_PUBLISH vẫn false.",
+        "cta": "Team bạn đã review draft trước mọi đường đăng tự động chưa?",
+        "why_it_matters": "Publish tay luyện quy trình trước khi bật công tắc nguy hiểm.",
+        "facts": [
+          "Mark-published cập nhật status local mà không cần X.",
+          "AUTO_PUBLISH nên false đến khi cổng sẵn sàng đạt."
+        ]
+      }
+    },
+    {
+      "id": "model-routing-cheap-first",
+      "pillar": "AI Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Route cheap models first for routine drafts",
+        "angle": "Reserve frontier models for hard reasoning",
+        "hook": "Not every scheduled draft needs your most expensive model.",
+        "insight": "Use smaller or offline generators for routine tips; escalate only when quality gates fail.",
+        "cta": "What percentage of drafts truly need a frontier model?",
+        "why_it_matters": "Blind frontier routing burns budget on template work.",
+        "facts": [
+          "Routine explainers often pass with deterministic templates.",
+          "Escalate on gate failure, not by default."
+        ]
+      },
+      "vi": {
+        "title": "Định tuyến model rẻ trước cho draft thường",
+        "angle": "Giữ model frontier cho suy luận khó",
+        "hook": "Không phải draft theo lịch nào cũng cần model đắt nhất.",
+        "insight": "Dùng generator nhỏ hoặc offline cho tip thường; chỉ leo thang khi cổng chất lượng fail.",
+        "cta": "Bao nhiêu phần trăm draft thật sự cần model frontier?",
+        "why_it_matters": "Định tuyến frontier mù quáng đốt ngân sách cho việc khuôn mẫu.",
+        "facts": [
+          "Bài giải thích thường thường đạt với template xác định.",
+          "Leo thang khi cổng fail, không phải mặc định."
+        ]
+      }
+    },
+    {
+      "id": "secure-secret-handling",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Keep API keys out of prompts and repos",
+        "angle": "Env and secret stores only",
+        "hook": "A key pasted into a prompt eventually lands in logs.",
+        "insight": "Load XAI and X credentials from env; never echo them into agent payloads or commits.",
+        "cta": "Where would a leaked key show up first in your stack?",
+        "why_it_matters": "Secret leakage is an ops incident, not a content issue.",
+        "facts": [
+          "Example env files must stay empty of real keys.",
+          "CI should run without live credentials."
+        ]
+      },
+      "vi": {
+        "title": "Giữ API key ngoài prompt và repo",
+        "angle": "Chỉ env và kho secret",
+        "hook": "Key dán vào prompt rồi sẽ vào log.",
+        "insight": "Nạp credential XAI và X từ env; đừng echo vào payload agent hay commit.",
+        "cta": "Key bị lộ sẽ lộ trước ở đâu trong stack của bạn?",
+        "why_it_matters": "Rò secret là sự cố vận hành, không phải vấn đề nội dung.",
+        "facts": [
+          "File env mẫu phải để trống key thật.",
+          "CI nên chạy không cần credential sống."
+        ]
+      }
+    },
+    {
+      "id": "ai-workflow-idempotency",
+      "pillar": "AI Agents",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Idempotency keys for AI workflow jobs",
+        "angle": "Safe retries without duplicate drafts",
+        "hook": "Retries without idempotency create twin drafts and twin charges.",
+        "insight": "Key each research→draft tick so workers can retry without duplicating content.",
+        "cta": "What key would make your draft tick safe to retry?",
+        "why_it_matters": "Queue retries are normal; duplicate side effects are not.",
+        "facts": [
+          "Idempotency belongs on enqueue and on persist.",
+          "Content keys can incorporate topic id and language."
+        ]
+      },
+      "vi": {
+        "title": "Khóa idempotent cho job workflow AI",
+        "angle": "Retry an toàn không tạo draft trùng",
+        "hook": "Retry không idempotent tạo draft đôi và tính phí đôi.",
+        "insight": "Gắn khóa mỗi tick research→draft để worker retry mà không nhân bản nội dung.",
+        "cta": "Khóa nào khiến tick draft của bạn retry an toàn?",
+        "why_it_matters": "Retry hàng đợi là bình thường; side effect trùng thì không.",
+        "facts": [
+          "Idempotency cần ở enqueue và ở bước persist.",
+          "Content key có thể gồm topic id và ngôn ngữ."
+        ]
+      }
+    },
+    {
+      "id": "synthetic-eval-data",
+      "pillar": "AI Agents",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Synthetic eval data with labeled failures",
+        "angle": "Build failure cases before traffic finds them",
+        "hook": "Waiting for production mistakes is the most expensive eval strategy.",
+        "insight": "Seed labeled failure cases for empty bodies, truncated CTAs, and wrong language.",
+        "cta": "Which failure mode is still missing from your eval set?",
+        "why_it_matters": "Labeled failures teach gates what to reject.",
+        "facts": [
+          "Synthetic cases cover rare but costly bugs.",
+          "Language mismatches belong in the suite."
+        ]
+      },
+      "vi": {
+        "title": "Dữ liệu eval tổng hợp kèm lỗi đã gắn nhãn",
+        "angle": "Dựng case lỗi trước khi traffic tìm ra",
+        "hook": "Chờ sai sót production là chiến lược eval đắt nhất.",
+        "insight": "Seed case lỗi đã gắn nhãn cho body trống, CTA bị cắt, và sai ngôn ngữ.",
+        "cta": "Chế độ lỗi nào vẫn thiếu trong bộ eval của bạn?",
+        "why_it_matters": "Lỗi gắn nhãn dạy cổng biết phải từ chối gì.",
+        "facts": [
+          "Case tổng hợp phủ lỗi hiếm nhưng đắt.",
+          "Lệch ngôn ngữ nên có trong bộ suite."
+        ]
+      }
+    },
+    {
+      "id": "context-window-budget",
+      "pillar": "AI Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Budget the context window like RAM",
+        "angle": "Prioritize evidence over chat history padding",
+        "hook": "Stuffing the full chat history is not a retrieval strategy.",
+        "insight": "Rank snippets by relevance, drop stale turns, and keep tool schemas compact.",
+        "cta": "What do you drop first when the context window is full?",
+        "why_it_matters": "Context bloat raises cost and dilutes the useful evidence.",
+        "facts": [
+          "Relevance ranking beats chronological dumps.",
+          "Compact tool schemas free tokens for answers."
+        ]
+      },
+      "vi": {
+        "title": "Quản lý context window như RAM",
+        "angle": "Ưu tiên bằng chứng hơn đệm lịch sử chat",
+        "hook": "Nhồi cả lịch sử chat không phải chiến lược retrieval.",
+        "insight": "Xếp hạng snippet theo liên quan, bỏ lượt cũ, và giữ schema tool gọn.",
+        "cta": "Khi context đầy, bạn bỏ gì trước?",
+        "why_it_matters": "Context phình tăng chi phí và làm loãng bằng chứng hữu ích.",
+        "facts": [
+          "Xếp hạng liên quan thắng việc đổ theo thời gian.",
+          "Schema tool gọn giải phóng token cho câu trả lời."
+        ]
+      }
+    },
+    {
+      "id": "openapi-for-tools",
+      "pillar": "Developer Tools",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Describe tools with OpenAPI-like schemas",
+        "angle": "Clear parameters reduce tool misuse",
+        "hook": "Vague tool descriptions invite creative but wrong arguments.",
+        "insight": "Document required fields, enums, and side effects the same way you would for a public API.",
+        "cta": "Would a new engineer understand your tool schema without tribal knowledge?",
+        "why_it_matters": "Agents misuse tools the way clients misuse undocument APIs.",
+        "facts": [
+          "Enums constrain argument space.",
+          "Side-effect notes belong in the tool description."
+        ]
+      },
+      "vi": {
+        "title": "Mô tả tool bằng schema kiểu OpenAPI",
+        "angle": "Tham số rõ giảm dùng tool sai",
+        "hook": "Mô tả tool mơ hồ mời tham số sáng tạo nhưng sai.",
+        "insight": "Ghi field bắt buộc, enum và side effect như bạn làm với API công khai.",
+        "cta": "Kỹ sư mới có hiểu schema tool của bạn mà không cần kiến thức truyền miệng không?",
+        "why_it_matters": "Agent dùng sai tool giống client dùng sai API thiếu tài liệu.",
+        "facts": [
+          "Enum thu hẹp không gian tham số.",
+          "Ghi chú side effect nên nằm trong mô tả tool."
+        ]
+      }
+    },
+    {
+      "id": "ai-sme-support-bots",
+      "pillar": "AI Business",
+      "languages": ["vi", "en"],
+      "en": {
+        "title": "Support bots that escalate instead of bluffing",
+        "angle": "Confidence thresholds plus human queues",
+        "hook": "A support bot that never escalates will invent policies under pressure.",
+        "insight": "Set confidence thresholds, cite the knowledge base, and escalate when sources disagree.",
+        "cta": "What confidence threshold sends a ticket to a human on your team?",
+        "why_it_matters": "Bluffing bots create support debt and brand damage.",
+        "facts": [
+          "Escalation paths need clear ownership.",
+          "KB citations beat invented policy text."
+        ]
+      },
+      "vi": {
+        "title": "Bot hỗ trợ biết escalate thay vì bịa",
+        "angle": "Ngưỡng tin cậy cộng hàng đợi người",
+        "hook": "Bot hỗ trợ không bao giờ escalate sẽ bịa chính sách khi bị ép.",
+        "insight": "Đặt ngưỡng tin cậy, trích knowledge base, và escalate khi nguồn mâu thuẫn.",
+        "cta": "Ngưỡng tin cậy nào đưa ticket sang người trong team bạn?",
+        "why_it_matters": "Bot bịa tạo nợ hỗ trợ và hại thương hiệu.",
+        "facts": [
+          "Đường escalate cần chủ sở hữu rõ.",
+          "Trích KB thắng đoạn chính sách bịa."
+        ]
+      }
+    },
+    {
+      "id": "release-notes-ai",
+      "pillar": "AI News",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Turn release notes into builder-useful posts",
+        "angle": "One change, one implication, one ask",
+        "hook": "Paste-release notes are not content; implications are.",
+        "insight": "Pick one change, explain who it helps, and ask what readers will try first.",
+        "cta": "Which recent release actually changed your workflow?",
+        "why_it_matters": "Builders care about impact, not changelog dumps.",
+        "facts": [
+          "Primary release notes beat rumor threads.",
+          "One implication beats five feature bullets."
+        ]
+      },
+      "vi": {
+        "title": "Biến release note thành bài hữu ích cho builder",
+        "angle": "Một thay đổi, một hệ quả, một câu hỏi",
+        "hook": "Dán nguyên release note không phải nội dung; hệ quả mới là nội dung.",
+        "insight": "Chọn một thay đổi, giải thích giúp ai, và hỏi độc giả sẽ thử gì trước.",
+        "cta": "Release gần đây nào thật sự đổi workflow của bạn?",
+        "why_it_matters": "Builder quan tâm tác động, không phải đống changelog.",
+        "facts": [
+          "Release note gốc thắng thread tin đồn.",
+          "Một hệ quả thắng năm bullet tính năng."
+        ]
+      }
+    },
+    {
+      "id": "cost-per-accepted-draft",
+      "pillar": "AI Business",
+      "languages": ["en", "vi"],
+      "en": {
+        "title": "Track cost per accepted draft",
+        "angle": "Optimize for approved output, not raw generations",
+        "hook": "Cheap generations that fail quality are still expensive.",
+        "insight": "Measure spend against approved drafts and replies, then cut paths that never pass gates.",
+        "cta": "Do you know your cost per approved draft this week?",
+        "why_it_matters": "Optimizing tokens alone rewards spammy pipelines.",
+        "facts": [
+          "Accepted drafts are the unit of value.",
+          "Gate failures should inform routing, not just logs."
+        ]
+      },
+      "vi": {
+        "title": "Theo dõi chi phí trên mỗi draft được chấp nhận",
+        "angle": "Tối ưu output đã duyệt, không phải số lần sinh thô",
+        "hook": "Lần sinh rẻ nhưng fail chất lượng vẫn đắt.",
+        "insight": "Đo chi tiêu theo draft và reply được duyệt, rồi cắt đường không bao giờ qua cổng.",
+        "cta": "Bạn biết chi phí mỗi draft được duyệt tuần này không?",
+        "why_it_matters": "Chỉ tối ưu token sẽ thưởng pipeline kiểu spam.",
+        "facts": [
+          "Draft được chấp nhận là đơn vị giá trị.",
+          "Fail cổng nên ảnh hưởng định tuyến, không chỉ log."
+        ]
+      }
+    }
+  ]
+}

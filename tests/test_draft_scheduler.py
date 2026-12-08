@@ -33,11 +33,15 @@ def test_draft_schedule_interval_env(monkeypatch) -> None:
     get_settings.cache_clear()
 
 
-def test_build_scheduled_topic_includes_stamp() -> None:
+def test_build_scheduled_topic_uses_catalog_title() -> None:
     settings = Settings(_env_file=None)
     now = datetime(2026, 12, 7, 9, 20, tzinfo=timezone.utc)
     topic = draft_scheduler.build_scheduled_topic(settings, now=now)
-    assert topic == "local scheduled draft 20261207-0920"
+    assert topic
+    assert "local scheduled draft" not in topic.lower()
+    selection = draft_scheduler.pick_scheduled_topic(settings=settings)
+    assert selection.language in {"en", "vi"}
+    assert selection.topic_id
 
 
 @pytest.mark.asyncio

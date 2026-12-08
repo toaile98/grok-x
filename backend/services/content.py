@@ -49,12 +49,15 @@ def get_content_draft(session: Session, draft_id: UUID) -> ContentDraft | None:
     return session.get(ContentDraft, draft_id)
 
 
-def validate_english_draft(output: ContentAgentOutput) -> None:
+SUPPORTED_DRAFT_LANGUAGES = frozenset({"en", "vi"})
+
+
+def validate_draft(output: ContentAgentOutput) -> None:
     body = output.composed_body()
     if not body:
         raise ValueError("content draft body is empty")
-    if output.language.lower() != "en":
-        raise ValueError("content language must be English (en)")
+    if output.language.lower() not in SUPPORTED_DRAFT_LANGUAGES:
+        raise ValueError("content language must be Vietnamese (vi) or English (en)")
     if output.format in {"tweet", "short_post"} and len(body) > MAX_TWEET_CHARS:
         # Threads may exceed a single tweet; short posts must fit.
         if len(output.posts) <= 1:
@@ -62,6 +65,10 @@ def validate_english_draft(output: ContentAgentOutput) -> None:
     for post in output.posts:
         if len(post) > MAX_TWEET_CHARS:
             raise ValueError(f"thread post exceeds {MAX_TWEET_CHARS} characters")
+
+
+# Back-compat alias for older imports/tests.
+validate_english_draft = validate_draft
 
 
 def create_draft(
@@ -126,11 +133,15 @@ async def create_draft_from_research(
     agent: ContentAgent | None = None,
 ) -> tuple[ContentAgentOutput, AgentResult, UUID | None, ContentDraft | None, DuplicateCheckResult | None]:
     agent = agent or ContentAgent()
+    evidence = research_item.evidence if isinstance(research_item.evidence, dict) else {}
+    language = str(evidence.get("language") or "en").strip().lower() or "en"
+    topic_id = str(evidence.get("topic_id") or evidence.get("topic_slug") or "").strip()
     payload = {
         "topic": research_item.topic,
         "summary": research_item.summary,
         "sources": research_item.sources,
-        "evidence": research_item.evidence,
+        "evidence": evidence,
+        "language": language,
         "research_item_id": str(research_item.id),
     }
     result = await agent.run(AgentContext(payload=payload))
@@ -148,7 +159,7 @@ async def create_draft_from_research(
         raise ValueError(result.error or "content agent failed")
 
     output = ContentAgentOutput.model_validate(result.data)
-    validate_english_draft(output)
+    validate_draft(output)
     body = output.composed_body()
 
     run_id: UUID | None = None
@@ -163,11 +174,16 @@ async def create_draft_from_research(
             agent_type=agent.agent_type,
         )
         run_id = run.id
+        content_key = (
+            f"{topic_id}-{output.language}"
+            if topic_id
+            else slugify_topic(research_item.topic)
+        )
         draft, duplicate = create_draft(
             session,
             ContentDraftCreate(
                 research_item_id=research_item.id,
-                content_key=slugify_topic(research_item.topic),
+                content_key=content_key,
                 format=output.format,
                 body=body,
                 language=output.language,
@@ -181,6 +197,9 @@ async def create_draft_from_research(
                     "visual_brief": output.visual_brief,
                     "call_to_action": output.call_to_action,
                     "content_run_id": str(run_id),
+                    "topic_id": topic_id or None,
+                    "language": output.language,
+                    "pillar": evidence.get("pillar"),
                 },
                 force=force,
             ),

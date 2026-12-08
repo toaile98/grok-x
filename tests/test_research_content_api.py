@@ -37,7 +37,7 @@ def test_pipeline_persists_draft_and_runs(client) -> None:
     assert body["auto_publish_enabled"] is False
     assert body["research_item"] is not None
     assert body["content_draft"] is not None
-    assert body["content_draft"]["language"] == "en"
+    assert body["content_draft"]["language"] in {"en", "vi"}
     assert body["content_draft"]["version"] == 1
     assert body["research_run_id"]
     assert body["content_run_id"]

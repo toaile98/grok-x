@@ -58,9 +58,16 @@ class Settings(BaseSettings):
     draft_schedule_interval_seconds: int = Field(
         default=900, alias="DRAFT_SCHEDULE_INTERVAL_SECONDS"
     )
+    # Deprecated: scheduled drafts now rotate curated AI/tech topics from
+    # backend/seed/ai_tech_topics.json. Kept for env back-compat only.
     draft_schedule_topic_prefix: str = Field(
-        default="local scheduled draft",
+        default="",
         alias="DRAFT_SCHEDULE_TOPIC_PREFIX",
+    )
+    draft_default_language: str = Field(
+        default="",
+        alias="DRAFT_DEFAULT_LANGUAGE",
+        description="Optional forced language for scheduled drafts (vi|en). Empty = rotate per topic.",
     )
 
     # Monetization eligibility — never invent; VN stays unverified until user confirms.

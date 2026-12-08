@@ -14,7 +14,10 @@ from backend.orchestrator.state import WorkflowState
 
 
 async def research_node(state: WorkflowState) -> WorkflowState:
-    result = await ResearchAgent().run(AgentContext(payload={"topic": state.get("topic", "")}))
+    payload = {"topic": state.get("topic", "")}
+    if state.get("language"):
+        payload["language"] = state.get("language")
+    result = await ResearchAgent().run(AgentContext(payload=payload))
     errors = list(state.get("errors") or [])
     if not result.success:
         errors.append(result.error or "research failed")
@@ -22,7 +25,14 @@ async def research_node(state: WorkflowState) -> WorkflowState:
 
 
 async def content_node(state: WorkflowState) -> WorkflowState:
-    payload = {"topic": state.get("topic", ""), **(state.get("research") or {})}
+    research = state.get("research") or {}
+    payload = {"topic": state.get("topic", ""), **research}
+    evidence = research.get("evidence") if isinstance(research, dict) else {}
+    language = state.get("language") or (
+        evidence.get("language") if isinstance(evidence, dict) else None
+    )
+    if language:
+        payload["language"] = language
     result = await ContentAgent().run(AgentContext(payload=payload))
     errors = list(state.get("errors") or [])
     if not result.success:

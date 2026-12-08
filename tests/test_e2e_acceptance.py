@@ -75,8 +75,12 @@ async def test_acceptance_research_agent_sources(db_session):
 async def test_acceptance_content_agent_english():
     from backend.schemas.content import ContentAgentOutput
 
-    research = await ResearchAgent().run(AgentContext(payload={"topic": "LangGraph"}))
-    result = await ContentAgent().run(AgentContext(payload=research.data))
+    research = await ResearchAgent().run(
+        AgentContext(payload={"topic": "LangGraph", "language": "en"})
+    )
+    result = await ContentAgent().run(
+        AgentContext(payload={**research.data, "language": "en"})
+    )
     assert result.success
     output = ContentAgentOutput.model_validate(result.data)
     assert output.language == "en"

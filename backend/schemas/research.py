@@ -45,6 +45,10 @@ class ResearchAgentOutput(BaseModel):
 
 class ResearchRunRequest(BaseModel):
     topic: str = Field(..., min_length=2, max_length=512)
+    language: Optional[str] = Field(
+        default=None,
+        description="Optional research/draft language (vi|en).",
+    )
     persist: bool = True
 
 
